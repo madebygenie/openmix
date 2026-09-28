@@ -16,7 +16,7 @@ features beat raw composition (Tier1 < Tier2 < Tier3 < Tier4). The single-seed
 baseline suggests they do not; this run measures whether that holds with
 variance, OOD, and at low N.
 
-Real data: Chitre/Goldsworthy et al. 2024 (Scientific Data), 812 formulations,
+Real data: Chitre et al. 2024 (Scientific Data), 812 formulations,
 294 stable / 518 unstable, CC-BY-4.0.
 
 Usage:
@@ -421,7 +421,7 @@ def run():
     print(f"\n  Figures: {eff_fig.relative_to(REPO)} | {rel_fig.relative_to(REPO)}")
 
     payload = {
-        "dataset": "shampoo_stability_812 (Chitre/Goldsworthy 2024, CC-BY-4.0)",
+        "dataset": "shampoo_stability_812 (Chitre et al. 2024, CC-BY-4.0)",
         "n_formulations": len(y),
         "n_stable": int(y.sum()),
         "seeds": seeds,

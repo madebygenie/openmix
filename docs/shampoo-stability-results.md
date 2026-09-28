@@ -1,7 +1,7 @@
 # Shampoo Stability — Benchmark Results (FormulaBench Task 1)
 
 **Date:** 2026-06-19
-**Dataset:** Liquid (shampoo) formulations, Chitre/Goldsworthy et al. 2024, *Scientific Data* (DOI 10.1038/s41597-024-03573-w), CC-BY-4.0. 812 formulations, 294 stable / 518 unstable, 18 ingredients (12 surfactants, 4 conditioning polymers, 2 thickeners).
+**Dataset:** Liquid (shampoo) formulations, Chitre et al. 2024, *Scientific Data* (DOI 10.1038/s41597-024-03573-w), CC-BY-4.0. 812 formulations, 294 stable / 518 unstable, 18 ingredients (12 surfactants, 4 conditioning polymers, 2 thickeners).
 **Task:** binary phase-stability classification from composition.
 **Pipeline:** `examples/shampoo_study.py`, `examples/shampoo_lio_validate.py`. Reproducible from committed code + data.
 

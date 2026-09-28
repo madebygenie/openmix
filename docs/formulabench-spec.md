@@ -82,8 +82,8 @@ outcome:
   notes: "Passed 3-month accelerated"   # free text
 
 metadata:
-  source: "mdpi-cosmetics-2024"         # dataset origin
-  doi: "10.3390/cosmetics11010001"      # publication DOI if available
+  source: "chitre-scidata-2024"         # dataset origin
+  doi: "10.1038/s41597-024-03573-w"      # publication DOI if available
   license: "CC-BY-4.0"
   contributed_by: "original-authors"
 ```
@@ -111,7 +111,7 @@ All datasets are distributed as JSONL files. One line per record, UTF-8 encoded.
 ## 4. Planned Datasets
 
 ### 4.1 Shampoo Stability (v0.1 -- launch dataset)
-- **Source:** MDPI Cosmetics 2024 (doi pending extraction)
+- **Source:** Chitre et al. 2024, *Scientific Data* 11:728 (doi 10.1038/s41597-024-03573-w), CC-BY-4.0
 - **Size:** 812 formulations, 294 stable / 518 unstable
 - **Features:** Full ingredient lists with percentages, surfactant systems, conditioning agents, preservatives
 - **Labels:** Binary stability after standard accelerated testing

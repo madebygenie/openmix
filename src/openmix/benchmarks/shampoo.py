@@ -10,7 +10,7 @@ Source: Chitre et al. 2024, Scientific Data (Nature)
 License: CC-BY-4.0
 
 Prior work:
-- Bigan & Dufour 2024 (MDPI Cosmetics) used LLaMA models on this dataset
+- Bigan & Dufour 2025 (MDPI Cosmetics 12(4):145) used LLaMA models on this dataset
 - AUROC ~0.7 with 20 training samples, improving with model size
 """
 
