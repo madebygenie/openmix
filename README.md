@@ -8,6 +8,8 @@
 
 **RDKit is for molecules. OpenMix is for mixtures.**
 
+Created by [Vijay Krishnan](https://github.com/vijayvkrishnan) · Developed at [Made By Genie](https://www.madebygenie.com)
+
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![CI](https://github.com/madebygenie/openmix/actions/workflows/ci.yml/badge.svg)](https://github.com/madebygenie/openmix/actions)
