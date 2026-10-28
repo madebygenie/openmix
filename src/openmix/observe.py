@@ -563,58 +563,47 @@ def _observe_ph_reachability(formula: Formula, result: FormulationObservation):
         ))
         return
 
+    # The solver reproduces standard buffers to 0.05, which would earn the
+    # validated-equation level. A formula adds what those buffers do not test:
+    # a base guard that works on names, and often cosolvents or ionic strength
+    # past the Davies range. So one level lower, and two when the solver flags
+    # one of those itself; its caveats travel with the observation.
+    confidence = CONF_COMPUTATIONAL_MODERATE if solution.warnings else CONF_COMPUTATIONAL_STRONG
+    caveats = "".join(f" Caveat: {w}." for w in solution.warnings)
     observed = (f"Composition solves to pH {solution.ph:.2f} "
                 f"(ionic strength {solution.ionic_strength:.2f} mol/kg)")
+
     if check.verdict == "unreachable":
         fix = (f" {check.base} {check.base_to_reach:.2f}% w/w (displacing water) would reach it."
                if check.base_to_reach is not None else "")
-        result.observations.append(Observation(
-            category="ph",
-            subject="formula",
-            observed=observed,
-            expected=expected,
-            agreement="discrepancy",
-            detail=(f"The acids hold the pH at or below {check.bound_ph:.2f}; free acids the "
-                    f"solver does not model could only lower it further.{fix}"),
-            source=source,
-            confidence=CONF_VALIDATED_EQUATION,
-        ))
+        agreement = "discrepancy"
+        detail = (f"Computed upper bound pH {check.bound_ph:.2f}, more than the "
+                  f"{check.tolerance:g} tolerance below the declared value; free acids the "
+                  f"solver does not model could only lower it further.{fix}")
     elif check.verdict == "adjusted":
+        observed = (f"pH set by adjustment ({', '.join(solution.adjusted_by)} q.s.); "
+                    f"before adjustment the composition solves to {solution.ph:.2f}")
         dose = (f" About {check.base_to_reach:.2f}% w/w {check.base} would reach it."
                 if check.base_to_reach is not None else "")
-        result.observations.append(Observation(
-            category="ph",
-            subject="formula",
-            observed=(f"pH set by adjustment ({', '.join(solution.adjusted_by)} q.s.); "
-                      f"before adjustment the composition solves to {solution.ph:.2f}"),
-            expected=expected,
-            agreement="uncertain",
-            detail=f"An adjusted pH cannot be assessed from the composition.{dose}",
-            source=source,
-            confidence=CONF_VALIDATED_EQUATION,
-        ))
+        agreement = "uncertain"
+        detail = f"An adjusted pH cannot be assessed from the composition.{dose}"
     elif check.verdict == "needs_acid":
-        result.observations.append(Observation(
-            category="ph",
-            subject="formula",
-            observed=observed,
-            expected=expected,
-            agreement="uncertain",
-            detail="Reachable by adding acid, or explained by an acid the solver does not model.",
-            source=source,
-            confidence=CONF_VALIDATED_EQUATION,
-        ))
+        agreement = "uncertain"
+        detail = "Reachable by adding acid, or explained by an acid the solver does not model."
     else:
-        result.observations.append(Observation(
-            category="ph",
-            subject="formula",
-            observed=observed,
-            expected=expected,
-            agreement="confirmed",
-            detail="",
-            source=source,
-            confidence=CONF_VALIDATED_EQUATION,
-        ))
+        agreement = "confirmed"
+        detail = f"Within the {check.tolerance:g} tolerance of the declared value."
+
+    result.observations.append(Observation(
+        category="ph",
+        subject="formula",
+        observed=observed,
+        expected=expected,
+        agreement=agreement,
+        detail=detail + caveats,
+        source=source,
+        confidence=confidence,
+    ))
 
 
 def _observe_surfactant_charge(formula: Formula, result: FormulationObservation):

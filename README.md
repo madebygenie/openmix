@@ -103,14 +103,17 @@ PH:
       Expected: Optimal pH 2.5-3.5 for Ascorbic Acid
   [!] formula: Composition solves to pH 3.88 (ionic strength 0.19 mol/kg)
       Expected: Declared pH 5.5
-      The acids hold the pH at or below 3.88; free acids the solver does not
-      model could only lower it further. Sodium Hydroxide 1.08% w/w (displacing
-      water) would reach it.
+      Computed upper bound pH 3.88, more than the 0.5 tolerance below the
+      declared value; free acids the solver does not model could only lower it
+      further. Sodium Hydroxide 1.08% w/w (displacing water) would reach it.
+      Caveat: cosolvents present (Glycerin 8%); pKa values are for pure water
+      and organic cosolvents raise carboxylic-acid pKa, so the true pH may sit
+      above the computed one.
 
 Concern count: 5.2 (lower = better, 0 = no concerns)
 ```
 
-The engine caught: two ingredient interactions with confidence scores and literature context, a hydrophobic solubility concern from molecular LogP, a missing preservative system, a 22% oil phase needing emulsification, ascorbic acid outside its working pH, and a declared pH of 5.5 that the composition cannot reach: solved by charge balance, it sits at 3.88 even with niacinamide buffering the acid. Each observation reports what was seen, what was expected, and whether they agree.
+The engine caught: two ingredient interactions with confidence scores and literature context, a hydrophobic solubility concern from molecular LogP, a missing preservative system, a 22% oil phase needing emulsification, ascorbic acid outside its working pH, and a declared pH of 5.5 that the composition, as modelled, cannot reach: solved by charge balance it sits at 3.88 even with niacinamide buffering the acid, with the caveat that glycerin can raise the true value. Each observation reports what was seen, what was expected, and whether they agree.
 
 <a id="mixture-ph"></a>
 

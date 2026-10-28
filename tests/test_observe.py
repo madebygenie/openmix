@@ -708,3 +708,22 @@ def test_adjusted_target_is_uncertain_not_a_discrepancy():
     assert len(found) == 1
     assert found[0].agreement == "uncertain"
     assert "adjustment" in found[0].observed
+
+
+def test_reachability_carries_solver_caveats_and_lowers_confidence():
+    with_cosolvent = Formula(
+        ingredients=[("Water", 86.0), ("Glycolic Acid", 8.0), ("Propanediol", 5.0),
+                     ("Phenoxyethanol", 1.0)],
+        target_ph=3.8,
+    )
+    flagged = _reachability(observe(with_cosolvent))[0]
+    assert "Caveat: cosolvents present" in flagged.detail
+    assert flagged.confidence < 0.8
+
+    plain = Formula(
+        ingredients=[("Water", 91.0), ("Glycolic Acid", 8.0), ("Phenoxyethanol", 1.0)],
+        target_ph=3.8,
+    )
+    clean = _reachability(observe(plain))[0]
+    assert "Caveat" not in clean.detail
+    assert flagged.confidence < clean.confidence < 0.9
