@@ -579,6 +579,20 @@ def _observe_ph_reachability(formula: Formula, result: FormulationObservation):
             source=source,
             confidence=CONF_VALIDATED_EQUATION,
         ))
+    elif check.verdict == "adjusted":
+        dose = (f" About {check.base_to_reach:.2f}% w/w {check.base} would reach it."
+                if check.base_to_reach is not None else "")
+        result.observations.append(Observation(
+            category="ph",
+            subject="formula",
+            observed=(f"pH set by adjustment ({', '.join(solution.adjusted_by)} q.s.); "
+                      f"before adjustment the composition solves to {solution.ph:.2f}"),
+            expected=expected,
+            agreement="uncertain",
+            detail=f"An adjusted pH cannot be assessed from the composition.{dose}",
+            source=source,
+            confidence=CONF_VALIDATED_EQUATION,
+        ))
     elif check.verdict == "needs_acid":
         result.observations.append(Observation(
             category="ph",

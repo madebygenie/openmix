@@ -696,3 +696,15 @@ def test_no_reachability_observation_without_acid_base_species():
         target_ph=5.5,
     )
     assert _reachability(observe(f)) == []
+
+
+def test_adjusted_target_is_uncertain_not_a_discrepancy():
+    f = Formula(
+        ingredients=[("Water", 90.0), ("Lactic Acid", 5.0), ("Glycerin", 5.0),
+                     ("Sodium Hydroxide", 0.0)],
+        target_ph=4.0,
+    )
+    found = _reachability(observe(f))
+    assert len(found) == 1
+    assert found[0].agreement == "uncertain"
+    assert "adjustment" in found[0].observed

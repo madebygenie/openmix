@@ -15,7 +15,8 @@ states: its pH, and the elemental or vitamin dose its ingredients deliver.
   polyprotic acids, their salts, amines and strong bases, with Davies activity
   iterated to self-consistent ionic strength (or ideal, on request).
   `solve_ph`, `check_declared_ph` (consistent / unreachable / needs acid /
-  unsolved, with the base dose that reaches an unreachable target) and the
+  adjusted / unsolved, with the base dose that reaches an unreachable target;
+  a base listed at 0% or q.s. means the pH is adjusted, not assessed) and the
   molality-level `equilibrium_ph`. Free acids may be missing from the ledger;
   an unmodelled ingredient whose name marks it as a base, a salt, an acid salt
   or a zwitterion blocks the solve unless a worst-case bound shows it cannot

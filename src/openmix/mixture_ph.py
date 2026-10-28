@@ -93,7 +93,7 @@ SPECIES_DATA_PATH = Path(__file__).parent / "knowledge" / "data" / "acid_base_sp
 
 ActivityModel = Literal["davies", "ideal"]
 SolveFailure = Literal["no_water", "no_modelled_species", "unmodelled_base", "out_of_range"]
-Verdict = Literal["consistent", "unreachable", "needs_acid", "unsolved"]
+Verdict = Literal["consistent", "unreachable", "needs_acid", "adjusted", "unsolved"]
 IngredientLike = Union[Ingredient, Mapping, Sequence]
 
 # pKw of water at 25 C and 0.1 MPa: Bandura, A. V.; Lvov, S. N., J. Phys. Chem.
@@ -179,6 +179,10 @@ _PLAUSIBLE_BASE = re.compile(
 )
 
 _OIL_PHASE = re.compile(r"oil", re.IGNORECASE)
+
+# "q.s." written after a name ("Sodium Hydroxide q.s. to pH 5.5", "Citric Acid
+# (qs)"): the amount is whatever reaches the target, not the number listed.
+_QUANTUM_SATIS = re.compile(r"[\s(]+q\.?\s?s\b.*$", re.IGNORECASE)
 
 
 # ============================================================================
@@ -496,6 +500,9 @@ class _Ledger:
     cosolvents: list[Ingredient] = field(default_factory=list)
     assumed_inert: list[str] = field(default_factory=list)
     oil_phase_acids: list[str] = field(default_factory=list)
+    # Bases listed at 0% or q.s.: the pH will be adjusted with them, so the
+    # composition as written does not fix it.
+    adjusted_by: list[tuple[str, AcidBaseSpecies | None]] = field(default_factory=list)
 
     def systems(self, extra_water_pct: float = 0.0) -> list[tuple[AcidBaseSpecies, float]]:
         water_kg = (self.water_pct + extra_water_pct) / 1000.0
@@ -519,9 +526,19 @@ def _build_ledger(
     )
     for ing in ingredients:
         key = _key(ing)
-        if key in WATER_NAMES or ing.percentage == 0:
+        if key in WATER_NAMES:
             continue
+        quantum_satis = bool(_QUANTUM_SATIS.search(ing.inci_name))
         species = registry.get(key)
+        if quantum_satis or ing.percentage == 0:
+            # 0% is how a formula sheet writes q.s. A free acid there can only
+            # lower the pH and changes nothing here; a base there means the pH
+            # is set by adjustment, which no composition check can contradict.
+            is_base = (species.base_equivalents > 0 if species is not None
+                       else key not in inert and bool(_PLAUSIBLE_BASE.search(key)))
+            if is_base:
+                ledger.adjusted_by.append((ing.inci_name, species))
+            continue
         if species is not None:
             # An acid held in the oil phase does not titrate the water; skipping
             # it can only raise the computed pH. A base is counted wherever it
@@ -542,7 +559,8 @@ def _build_ledger(
 
 
 def _key(ing: Ingredient) -> str:
-    return ing.inci_name.upper().strip()
+    """Upper-case name with any q.s. annotation removed, for table lookup."""
+    return " ".join(_QUANTUM_SATIS.sub("", ing.inci_name).upper().split())
 
 
 # ============================================================================
@@ -567,6 +585,7 @@ class PHSolution:
     activity: ActivityModel = "davies"
     bounded_unknowns: tuple[str, ...] = ()
     assumed_inert: tuple[str, ...] = ()
+    adjusted_by: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
 
     def __str__(self) -> str:
@@ -582,8 +601,9 @@ class PHSolution:
             return "\n".join(lines)
 
         model = "Davies" if self.activity == "davies" else "ideal"
+        before = " before adjustment" if self.adjusted_by else ""
         lines = [
-            f"Mixture pH (charge balance, {model} activity): {self.ph:.2f}",
+            f"Mixture pH{before} (charge balance, {model} activity): {self.ph:.2f}",
             f"  Ionic strength: {self.ionic_strength:.3f} mol/kg",
             f"  Species: {', '.join(self.species)}",
         ]
@@ -594,6 +614,8 @@ class PHSolution:
             )
         if self.assumed_inert:
             lines.append(f"  Assumed inert by the caller: {', '.join(self.assumed_inert)}")
+        if self.adjusted_by:
+            lines.append(f"  Adjusted q.s. with: {', '.join(self.adjusted_by)} (not counted)")
         for warning in self.warnings:
             lines.append(f"  Warning: {warning}")
         return "\n".join(lines)
@@ -674,6 +696,7 @@ def _solve_ledger(ledger: _Ledger, activity: ActivityModel) -> PHSolution:
         activity=activity,
         bounded_unknowns=bounded,
         assumed_inert=tuple(ledger.assumed_inert),
+        adjusted_by=tuple(name for name, _ in ledger.adjusted_by),
         warnings=tuple(_warnings(ledger, eq)),
     )
 
@@ -731,6 +754,11 @@ class DeclaredPHCheck:
       needs_acid   the declared pH is below the computed one by more than
                    ``tolerance``: reachable by adding acid, or explained by an
                    acid the solver does not model. Not a contradiction.
+      adjusted     a base is listed at 0% or q.s., so the pH is set by
+                   adjustment and the declared value cannot be assessed from
+                   the composition. ``solution`` is the pH before adjustment;
+                   ``base_to_reach`` estimates the q.s. dose when the adjuster
+                   is a modelled base and the target lies above that pH.
       unsolved     no pH could be computed; see ``solution.reason``.
     """
 
@@ -746,6 +774,18 @@ class DeclaredPHCheck:
     def __str__(self) -> str:
         if self.verdict == "unsolved":
             return f"Declared pH {self.declared_ph:g}: cannot check.\n{self.solution}"
+        if self.verdict == "adjusted":
+            lines = [
+                f"Declared pH {self.declared_ph:g}: set by adjustment "
+                f"({', '.join(self.solution.adjusted_by)} q.s.), so not assessable from the "
+                f"composition. Before adjustment it solves to {self.solution.ph:.2f}."
+            ]
+            if self.base_to_reach is not None:
+                lines.append(
+                    f"  Estimated q.s.: {self.base_to_reach:.2f}% w/w {self.base} (displacing water)."
+                )
+            lines.append(str(self.solution))
+            return "\n".join(lines)
         head = {
             "consistent": (
                 f"Declared pH {self.declared_ph:g}: consistent with the composition "
@@ -806,6 +846,16 @@ def check_declared_ph(
     solution = _solve_ledger(ledger, activity)
     if not solution.solved or solution.ph is None:
         return DeclaredPHCheck(declared_ph, solution, "unsolved", None, tolerance, base=base)
+
+    if ledger.adjusted_by:
+        adjuster = next((sp for _, sp in ledger.adjusted_by if sp is not None), None)
+        dose = None
+        if adjuster is not None and declared_ph > solution.ph:
+            dose = _base_to_reach(ledger, adjuster, declared_ph, activity)
+        return DeclaredPHCheck(
+            declared_ph, solution, "adjusted", None, tolerance, solution.ph,
+            adjuster.name if adjuster is not None else base, dose,
+        )
 
     bound = solution.ph
     if activity == "davies" and (solution.ionic_strength or 0.0) > DAVIES_MAX_IONIC_STRENGTH:

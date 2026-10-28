@@ -407,6 +407,48 @@ def test_unsolved_declared_ph():
     assert check.reachable is None
 
 
+QS_SERUM = [("Water", 90.0), ("Lactic Acid", 5.0), ("Glycerin", 5.0)]
+
+
+def test_base_at_zero_percent_means_adjusted_not_unreachable():
+    """Listing sodium hydroxide at 0% is how a sheet writes q.s. to pH."""
+    check = check_declared_ph([*QS_SERUM, ("Sodium Hydroxide", 0.0)], 4.0)
+    assert check.verdict == "adjusted"
+    assert check.reachable is None
+    assert check.solution.adjusted_by == ("Sodium Hydroxide",)
+    assert check.base == "Sodium Hydroxide"
+    assert check.base_to_reach is not None and check.base_to_reach > 0
+    assert "not assessable" in str(check)
+
+
+def test_qs_label_with_a_number_is_an_adjuster():
+    check = check_declared_ph([*QS_SERUM, ("Sodium Hydroxide q.s. to pH 4.0", 0.8)], 4.0)
+    assert check.verdict == "adjusted"
+    assert "Sodium Hydroxide q.s. to pH 4.0" in check.solution.adjusted_by
+
+
+def test_modelled_amine_at_zero_percent_is_the_adjuster():
+    check = check_declared_ph([*QS_SERUM, ("Arginine", 0.0)], 4.0)
+    assert check.verdict == "adjusted"
+    assert check.base == "Arginine"
+
+
+def test_unmodelled_base_at_zero_percent_is_adjusted_without_a_dose():
+    check = check_declared_ph([*QS_SERUM, ("Aminomethyl Propanol", 0.0)], 4.0)
+    assert check.verdict == "adjusted"
+    assert check.base_to_reach is None
+
+
+def test_free_acid_at_qs_changes_nothing():
+    check = check_declared_ph([*TONER.ingredients, ("Citric Acid", 0.0)], 3.8)
+    assert check.verdict == "unreachable"
+
+
+def test_water_qs_still_counts_as_water():
+    assert solve_ph([("Water q.s.", 91.0), ("Glycolic Acid", 8.0),
+                     ("Phenoxyethanol", 1.0)]).ph == pytest.approx(solve_ph(TONER).ph)
+
+
 def test_high_ionic_strength_verdict_uses_the_higher_model():
     formula = [("Water", 80.0), ("Sodium Citrate", 15.0), ("Citric Acid", 5.0)]
     check = check_declared_ph(formula, 9.0)
