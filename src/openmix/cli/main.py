@@ -99,6 +99,46 @@ def cmd_observe(args):
     sys.exit(0)
 
 
+def cmd_ph(args):
+    """Solve the mixture pH and check the declared pH, if any."""
+    from dataclasses import asdict
+    from openmix.mixture_ph import check_declared_ph, solve_ph
+
+    formula = _load_formula(Path(args.file))
+    activity = "ideal" if args.ideal else "davies"
+    declared = args.declared if args.declared is not None else formula.target_ph
+    inert = args.assume_inert or []
+
+    if declared is None:
+        result = solve_ph(formula, activity=activity, assume_inert=inert)
+        unreachable = False
+    else:
+        result = check_declared_ph(formula, declared, activity=activity, assume_inert=inert)
+        unreachable = result.verdict == "unreachable"
+    print(result)
+
+    if args.json:
+        print("\n--- JSON ---")
+        print(json.dumps(asdict(result), indent=2))
+
+    sys.exit(1 if unreachable else 0)
+
+
+def cmd_dose(args):
+    """Convert a dose to its elemental or vitamin-activity basis."""
+    from dataclasses import asdict
+    from openmix.dose_basis import convert_dose
+
+    result = convert_dose(args.form, args.amount, basis=args.basis)
+    print(result)
+
+    if args.json:
+        print("\n--- JSON ---")
+        print(json.dumps(asdict(result), indent=2, ensure_ascii=False))
+
+    sys.exit(0 if result.status == "known" else 1)
+
+
 def cmd_discourse(args):
     """Run multi-perspective discourse evaluation."""
     from openmix.discourse import evaluate_discourse
@@ -389,6 +429,12 @@ def _welcome():
     openmix validate formula.yaml
       Rule-based validation (3 modes: safety / formulation / discovery).
 
+    openmix ph formula.yaml
+      Mixture pH by charge balance. Says whether the declared pH is reachable.
+
+    openmix dose "Zinc Gluconate Anhydrous" 50
+      Convert a salt or ester dose to its elemental or vitamin-activity basis.
+
     openmix info
       Show knowledge base statistics.
 
@@ -432,6 +478,33 @@ def main():
                     help="Observation mode (default: engineering)")
     op.add_argument("--json", action="store_true", help="Also output JSON")
     op.set_defaults(func=cmd_observe)
+
+    # ph
+    php = subparsers.add_parser(
+        "ph", help="Mixture pH by charge balance; checks the declared pH",
+        description="Solve the water-phase pH by charge balance. Exits 1 when the "
+                    "declared pH (--declared, or the formula's target_ph) is unreachable.",
+    )
+    php.add_argument("file", help="Path to formula YAML or JSON")
+    php.add_argument("--declared", type=float, help="Declared pH (default: target_ph)")
+    php.add_argument("--ideal", action="store_true",
+                     help="Ideal-solution activities instead of Davies")
+    php.add_argument("--assume-inert", nargs="+", metavar="NAME",
+                     help="Ingredients you know are not bases")
+    php.add_argument("--json", action="store_true", help="Also output JSON")
+    php.set_defaults(func=cmd_ph)
+
+    # dose
+    dop = subparsers.add_parser(
+        "dose", help="Convert a dose to elemental or vitamin-activity basis",
+        description="Convert a salt, ester or complex to its declared basis. "
+                    "Exits 1 when the form is ambiguous or unknown.",
+    )
+    dop.add_argument("form", help='Form as dosed, quoted, e.g. "Zinc Gluconate Anhydrous"')
+    dop.add_argument("amount", type=float, nargs="?", help="Dose in any mass unit")
+    dop.add_argument("--basis", help="Basis to select when a form delivers more than one")
+    dop.add_argument("--json", action="store_true", help="Also output JSON")
+    dop.set_defaults(func=cmd_dose)
 
     # discourse
     dcp = subparsers.add_parser("discourse",

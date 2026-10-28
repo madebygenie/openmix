@@ -17,6 +17,9 @@ Security:
       can start the process.
 
 Usage:
+    # Install the server's dependency (pinned below mcp 2, which renamed FastMCP)
+    pip install "openmix[mcp]"
+
     # Start the server
     python -m openmix.mcp_server
 
@@ -38,8 +41,9 @@ mcp = FastMCP(
     instructions="Computational formulation science: observe mixtures through "
                  "molecular physics, validate ingredient interactions, resolve "
                  "molecular identity, evaluate formulations from multiple perspectives "
-                 "(physics, chemistry, data, process) with disagreement classification. "
-                 "2,400+ ingredients, 273 interaction rules, "
+                 "(physics, chemistry, data, process) with disagreement classification, "
+                 "solve mixture pH by charge balance, and convert doses to elemental or "
+                 "vitamin-activity basis. 2,400+ ingredients, 273 interaction rules, "
                  "6 domains (skincare, pharma, supplements, food, beverages, home care).",
 )
 
@@ -57,7 +61,8 @@ def observe_formulation(
     Reports what it sees, what it expected, and where they disagree.
     Checks: molecular properties (LogP, MW), charge compatibility,
     phase behavior, preservative systems, pH-ionization (Henderson-Hasselbalch),
-    and 258 ingredient interaction rules across 6 domains.
+    whether the target pH is reachable (charge balance),
+    and 273 ingredient interaction rules across 6 domains.
 
     Two modes:
       engineering: discrepancies are problems to fix (default)
@@ -220,6 +225,78 @@ def ph_check(ingredient_name: str, target_ph: float) -> str:
         return f"{ingredient_name}: No ionization data."
 
     return result["detail"]
+
+
+@mcp.tool()
+def solve_mixture_ph(
+    ingredients: list[dict],
+    declared_ph: float | None = None,
+    activity: str = "davies",
+    assume_inert: list[str] | None = None,
+) -> str:
+    """Solve the pH of a mixture's water phase by charge balance.
+
+    Uses polyprotic acids, their salts, amines and strong bases at the stated
+    mass fractions, with Davies activity corrections. The computed pH is an
+    upper bound: an acid the solver does not know can only lower the true pH.
+    A water-phase ingredient that could be a base and is not modelled blocks
+    the answer instead of being ignored.
+
+    With declared_ph, also reports whether that pH is reachable: consistent,
+    unreachable (with the sodium hydroxide dose that would reach it), or
+    below the computed value (reachable by adding acid).
+
+    Args:
+        ingredients: List of {"inci_name": str, "percentage": float} dicts,
+            percentages w/w on an active, anhydrous basis. An optional
+            "phase" key marks oil-phase acids, which are not counted.
+        declared_ph: The pH the formula claims, to check for reachability.
+        activity: "davies" (default) or "ideal".
+        assume_inert: Ingredient names you know are not bases.
+    """
+    from openmix.mixture_ph import check_declared_ph, solve_ph
+
+    if activity not in ("davies", "ideal"):
+        return f"Invalid activity model {activity!r}: use 'davies' or 'ideal'."
+    try:
+        if declared_ph is None:
+            return str(solve_ph(ingredients, activity=activity,
+                                assume_inert=assume_inert or ()))
+        return str(check_declared_ph(ingredients, declared_ph, activity=activity,
+                                     assume_inert=assume_inert or ()))
+    except ValueError as exc:
+        return f"Invalid input: {exc}"
+
+
+@mcp.tool()
+def convert_dose_basis(
+    form: str,
+    amount: float | None = None,
+    basis: str | None = None,
+) -> str:
+    """Convert a dose of a salt, ester or complex to its elemental or vitamin-activity basis.
+
+    Examples: zinc gluconate to zinc, trimagnesium dicitrate to magnesium,
+    retinyl palmitate to vitamin A (mcg RAE), dl-alpha-tocopheryl acetate to
+    mg alpha-tocopherol, folic acid to mcg DFE. Factors come from molecular
+    formulas and cited conventions (IOM, NIH ODS, FDA, EU).
+
+    Returns "ambiguous" with every candidate when a name covers forms with
+    different factors (hydrates, natural vs synthetic vitamin E), and
+    "unknown" when the form is not listed or has no established conversion.
+    It never guesses.
+
+    Args:
+        form: The compound as dosed, e.g. "Zinc Gluconate Anhydrous".
+        amount: Optional dose in any mass unit; the result uses the same unit.
+        basis: Optional basis when a form delivers more than one (e.g. "calcium").
+    """
+    from openmix.dose_basis import convert_dose
+
+    try:
+        return str(convert_dose(form, amount, basis=basis))
+    except ValueError as exc:
+        return f"Invalid input: {exc}"
 
 
 @mcp.tool()
