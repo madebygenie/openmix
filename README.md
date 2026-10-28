@@ -870,7 +870,7 @@ If you use OpenMix in research, please cite:
   title = {OpenMix: An Open-Source Framework for Computational Formulation Science},
   year = {2026},
   url = {https://github.com/vijayvkrishnan/openmix},
-  version = {0.3.0},
+  version = {0.4.0},
   license = {Apache-2.0}
 }
 ```
