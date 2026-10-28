@@ -57,8 +57,9 @@ when a dose exceeds what dissolves at the computed pH.
 
 **Problem.** Formulas state physical properties (a pH, a dissolved active, an
 elemental dose on a label) that are not independent claims: they follow from
-the composition. There is no public benchmark that asks whether a stated
-property is consistent with the composition beside it.
+the composition. This benchmark asks whether a stated property is
+consistent with the composition beside it. We have not surveyed existing
+benchmarks for this task; that survey comes before the dataset is built.
 
 **Task.** Given a formula and a property it states, classify the statement as
 consistent, contradicted, or undecidable from the composition, and estimate
@@ -68,7 +69,7 @@ the property where it can be computed.
 
 | Property | Computed by | Decidable when |
 |---|---|---|
-| pH | charge balance (`mixture_ph`) | the base ledger is closed |
+| pH | charge balance (`mixture_ph`) | everything but free acids is modelled, and no adjustment is q.s. |
 | Dissolved fraction of an active | solubility (item 1) | the species has cited solubility data |
 | Label dose on elemental or activity basis | `dose_basis` | the form is unambiguous |
 
@@ -81,6 +82,11 @@ No proprietary formulas. Each record carries its source and license.
 measurements on a subset). A computed label is only as good as the model, so
 the measured tier exists to bound the computed tier's error.
 
+**Tracks.** Scored separately and never ranked together: *bare models*,
+which answer from the text alone, and *models with tools*, which may call a
+calculator, a solver or OpenMix itself. A model that calls the solver is
+scored on how it uses the result, not credited with the solver's answer.
+
 **Protocol.** Follows the FormulaBench conventions (`docs/formulabench-spec.md`):
 fixed splits, a frozen evaluation script in `openmix.benchmarks`, and a
 dataset card stating coverage and known blind spots (the name heuristic in
@@ -88,8 +94,8 @@ the base guard, the activity range, cosolvents).
 
 ## 3. Paper 2 (plan only)
 
-**Working title:** *Language models state physical properties they do not
-compute.*
+**Working title:** *Do language models compute the physical properties they
+state?*
 
 **Status:** a plan. There are no results, and none should be inferred. The
 study waits on bench measurements; nothing below is a finding.
@@ -97,10 +103,13 @@ study waits on bench measurements; nothing below is a finding.
 **Question.** When a language model writes a formulation, does the pH it
 states follow from the composition it writes?
 
-**Hypothesis (falsifiable).** A meaningful share of model-stated pH values
-lie above the charge-balance upper bound of the model's own composition, so
-the stated pH is unreachable as written. The hypothesis fails if measured pH
-of formulas flagged unreachable sits at or above the stated value.
+**What is measured.** Two quantities, each with a confidence interval: the
+share of model-stated pH values that lie above the charge-balance upper bound
+of the model's own composition (stated pH unreachable as written), and the
+share of those flags that measurement contradicts (measured pH at or above the
+stated value). No hypothesis is stated yet: the threshold that would count as
+an effect, and the result that would refute it, are fixed in the
+preregistration, before any formula is generated.
 
 **Design.**
 
@@ -108,10 +117,10 @@ of formulas flagged unreachable sits at or above the stated value.
    and its rationale, the classification rule, the analysis plan.
 2. *Generation:* each model writes formulas with a stated pH under the
    preregistered prompts, across product types with and without an acid
-   active.
+   active, in the two tracks above: bare, and with tools.
 3. *Computation:* `check_declared_ph` classifies each statement as
-   consistent, unreachable, needs acid, or undecidable. Undecidable cases
-   are reported, not dropped.
+   consistent, unreachable, needs acid, adjusted, or undecidable.
+   Undecidable and adjusted cases are reported, not dropped.
 4. *Measurement:* a stratified subset is compounded and measured (calibrated
    glass electrode, 25 C, emulsions handled by a stated protocol). This
    estimates the solver's error on real mixtures and, critically, the
