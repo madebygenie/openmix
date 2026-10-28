@@ -73,9 +73,10 @@
 #           at 25 C, citing Dorko, C. L. et al., "Sorbic Acid", Kirk-Othmer
 #           Encyclopedia of Chemical Technology, Wiley, online 2014. The
 #           PubChem page was opened; the Kirk-Othmer article was not.
-#   AATAB   "The Proteinogenic Amino Acids", websites.nku.edu/~russellk/
-#           courses/che311/aminoacids.htm (opened 28 Oct 2026): arginine 2.17,
-#           9.04. The page names no primary source and none was opened.
+#   PC6322  PubChem, L-arginine (CID 6322), Dissociation Constants (opened
+#           28 Oct 2026): pK1 2.18, pK2 9.09, pK3 13.2, citing Budavari, S.
+#           (ed.), The Merck Index, 12th ed., Merck, 1996, p. 817, via HSDB.
+#           No temperature stated. The Merck Index itself was not opened.
 #   IUPACDS IUPAC Digitized pKa Dataset, high-confidence set v2.4
 #           (github.com/IUPAC/Dissociation-Constants), which digitises Perrin
 #           and Serjeant & Dempsey with an assessment of each value. Cited in
@@ -313,14 +314,15 @@
 
 - name: Arginine
   formula: C6H14N4O2
-  pka: [2.17, 9.04, 13.8]
+  pka: [2.18, 9.09, 13.8]
   charge_protonated: 2
-  source: AATAB (carboxyl, amine); FITCH15 (guanidinium)
+  source: PC6322 (carboxyl, amine); FITCH15 (guanidinium)
   note: >-
-    Published alternatives not used: at 25 C, DG61 1.82 and 8.99 and BS40 1.81
-    and 9.01, via IUPACDS. Rule 1 keeps the higher values, although their
-    primary source was not opened: lower pKa values would read the computed pH
-    low.
+    Published alternatives not used: 2.17 and 9.04 (a course table naming no
+    source); at 25 C, DG61 1.82 and 8.99 and BS40 1.81 and 9.01, via IUPACDS;
+    Merck's pK3 13.2 (FITCH15 measures 13.8). Rule 1 keeps the highest values,
+    although the Merck Index itself was not opened: lower pKa values would
+    read the computed pH low.
   aliases: [L-Arginine]
 
 - name: Niacinamide

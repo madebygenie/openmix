@@ -593,4 +593,4 @@ def test_pka_tables_agree_where_they_overlap():
 def test_rule_one_keeps_the_higher_published_pka():
     """Lower published alternatives are recorded in the notes, not used."""
     assert S["SORBIC ACID"].pkas == (4.76,)
-    assert S["ARGININE"].pkas == (2.17, 9.04, 13.8)
+    assert S["ARGININE"].pkas == (2.18, 9.09, 13.8)
