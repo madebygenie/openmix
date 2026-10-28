@@ -32,6 +32,7 @@ from openmix.knowledge.constants import (
 )
 from openmix.knowledge.pka import load_pka_data, assess_ph_suitability, IngredientPKa
 from openmix.matching import match_ingredient
+from openmix.mixture_ph import check_declared_ph
 
 ObserveMode = Literal["engineering", "discovery"]
 
@@ -241,9 +242,11 @@ def observe(
     # Phase 5: Charge observations
     _observe_charge(formula, result)
 
-    # Phase 6: pH-ionization observations (Henderson-Hasselbalsh)
+    # Phase 6: pH-ionization observations (Henderson-Hasselbalsh), and whether
+    # the composition can reach the declared pH at all (charge balance)
     if formula.target_ph is not None:
         _observe_ph(formula, result)
+        _observe_ph_reachability(formula, result)
 
     # Phase 7: Surfactant charge balance (molar charge ratio)
     _observe_surfactant_charge(formula, result)
@@ -528,6 +531,76 @@ def _observe_ph(formula: Formula, result: FormulationObservation):
                        f"{pka_entry.source}",
                 confidence=CONF_VALIDATED_EQUATION,
             ))
+
+
+def _observe_ph_reachability(formula: Formula, result: FormulationObservation):
+    """Observe whether the declared pH is one the composition can reach.
+
+    Solves the water phase by charge balance (openmix.mixture_ph). Says nothing
+    when there is no water phase or no modelled acid or base; says that it
+    could not check when an unmodelled base leaves the ledger open.
+    """
+    check = check_declared_ph(formula)
+    solution = check.solution
+    expected = f"Declared pH {check.declared_ph:g}"
+    source = "charge balance, Davies activity (openmix.mixture_ph)"
+
+    if check.verdict == "unsolved":
+        if solution.reason not in ("unmodelled_base", "out_of_range"):
+            return
+        why = (f"unmodelled base: {', '.join(solution.blocked_by)}"
+               if solution.reason == "unmodelled_base"
+               else "charge balance has no root on the pH scale")
+        result.observations.append(Observation(
+            category="ph",
+            subject="formula",
+            observed=f"pH reachability not checked ({why})",
+            expected=expected,
+            agreement="uncertain",
+            detail="Add the species to the acid-base table or declare it inert.",
+            source=source,
+            confidence=CONF_HEURISTIC,
+        ))
+        return
+
+    observed = (f"Composition solves to pH {solution.ph:.2f} "
+                f"(ionic strength {solution.ionic_strength:.2f} mol/kg)")
+    if check.verdict == "unreachable":
+        fix = (f" {check.base} {check.base_to_reach:.2f}% w/w (displacing water) would reach it."
+               if check.base_to_reach is not None else "")
+        result.observations.append(Observation(
+            category="ph",
+            subject="formula",
+            observed=observed,
+            expected=expected,
+            agreement="discrepancy",
+            detail=(f"The acids hold the pH at or below {check.bound_ph:.2f}; acids the "
+                    f"solver does not model could only lower it further.{fix}"),
+            source=source,
+            confidence=CONF_VALIDATED_EQUATION,
+        ))
+    elif check.verdict == "needs_acid":
+        result.observations.append(Observation(
+            category="ph",
+            subject="formula",
+            observed=observed,
+            expected=expected,
+            agreement="uncertain",
+            detail="Reachable by adding acid, or explained by an acid the solver does not model.",
+            source=source,
+            confidence=CONF_VALIDATED_EQUATION,
+        ))
+    else:
+        result.observations.append(Observation(
+            category="ph",
+            subject="formula",
+            observed=observed,
+            expected=expected,
+            agreement="confirmed",
+            detail="",
+            source=source,
+            confidence=CONF_VALIDATED_EQUATION,
+        ))
 
 
 def _observe_surfactant_charge(formula: Formula, result: FormulationObservation):

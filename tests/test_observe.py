@@ -642,3 +642,57 @@ def test_no_ph_observation_without_target_ph():
     obs = observe(f)
     ph_obs = [o for o in obs.observations if o.category == "ph"]
     assert len(ph_obs) == 0
+
+
+# ---------------------------------------------------------------------------
+# pH reachability (charge balance, openmix.mixture_ph)
+# ---------------------------------------------------------------------------
+
+
+def _reachability(obs: FormulationObservation):
+    return [o for o in obs.observations
+            if o.category == "ph" and o.subject == "formula"]
+
+
+def test_unreachable_declared_ph_is_a_discrepancy():
+    """An unneutralised glycolic acid toner cannot sit at pH 3.8."""
+    f = Formula(
+        ingredients=[("Water", 91.0), ("Glycolic Acid", 8.0), ("Phenoxyethanol", 1.0)],
+        target_ph=3.8,
+    )
+    found = _reachability(observe(f))
+    assert len(found) == 1
+    assert found[0].agreement == "discrepancy"
+    assert "Sodium Hydroxide" in found[0].detail
+
+
+def test_reachable_declared_ph_is_confirmed():
+    f = Formula(
+        ingredients=[("Water", 90.0), ("Lactic Acid", 2.0), ("Sodium Lactate", 2.0),
+                     ("Phenoxyethanol", 1.0), ("Glycerin", 5.0)],
+        target_ph=3.8,
+    )
+    found = _reachability(observe(f))
+    assert len(found) == 1
+    assert found[0].agreement == "confirmed"
+
+
+def test_reachability_reports_an_open_base_ledger():
+    f = Formula(
+        ingredients=[("Water", 89.5), ("Lactic Acid", 2.0), ("Sodium Lactate", 2.0),
+                     ("Xanthan Gum", 0.5), ("Glycerin", 6.0)],
+        target_ph=3.8,
+    )
+    found = _reachability(observe(f))
+    assert len(found) == 1
+    assert found[0].agreement == "uncertain"
+    assert "Xanthan Gum" in found[0].observed
+
+
+def test_no_reachability_observation_without_acid_base_species():
+    f = Formula(
+        ingredients=[("Water", 85.0), ("Glycerin", 10.0), ("Phenoxyethanol", 1.0),
+                     ("Caprylic/Capric Triglyceride", 4.0)],
+        target_ph=5.5,
+    )
+    assert _reachability(observe(f)) == []
