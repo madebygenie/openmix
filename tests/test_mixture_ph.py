@@ -274,6 +274,16 @@ def test_bound_threshold_is_the_standards_tolerance():
 @pytest.mark.parametrize("name", [
     "Xanthan Gum", "Sodium Hyaluronate", "Disodium EDTA", "Aminomethyl Propanol",
     "Betaine", "Hydrolyzed Wheat Protein", "Zinc Oxide", "Glycine", "Sodium PCA",
+    # amine-salt prefixes, choline and other acid salts
+    "TEA-Salicylate", "TEA-Cocoyl Glutamate", "DEA-Cetyl Phosphate", "Dimethyl MEA",
+    "AMP-Acrylates Copolymer", "Trolamine Salicylate", "Choline Bitartrate",
+    "Choline Chloride", "Chlorhexidine Digluconate",
+    # zwitterions and nitrogen bases
+    "Taurine", "Theanine", "Tryptophan", "Tyrosine", "Methionine", "Carnosine",
+    "Ergothioneine", "Niacin", "Pyridoxine", "Hydroxyethyl Urea",
+    # proteins, hydrolysates and anionic polysaccharides
+    "Hydrolyzed Collagen", "Gelatin", "Keratin", "Whey Protein", "Pectin",
+    "Acacia Senegal Gum",
 ])
 def test_plausible_bases_are_caught(name):
     assert solve_ph([*BUFFER, (name, 1.0)]).reason == "unmodelled_base"
@@ -282,9 +292,28 @@ def test_plausible_bases_are_caught(name):
 @pytest.mark.parametrize("name", [
     "Glycerin", "Phenoxyethanol", "Glycine Soja (Soybean) Oil", "Cetearyl Alcohol",
     "Dimethicone", "Panthenol", "Caprylyl Glycol",
+    "Camellia Sinensis (Tea) Leaf Extract", "Hydrogenated Polyisobutene",
+    "Tocopheryl Acetate", "Ethylhexyl Salicylate",
 ])
 def test_non_bases_pass(name):
     assert solve_ph([*BUFFER, (name, 1.0)]).solved
+
+
+def test_salt_of_an_unmodelled_acid_blocks_rather_than_reads_low():
+    """TEA-salicylate is a salt: ignoring it read 2.37 where modelling it as
+    triethanolamine + salicylic acid gives 4.28, a false "unreachable"."""
+    check = check_declared_ph([("Water", 89.5), ("TEA-Salicylate", 10.0),
+                               ("Citric Acid", 0.5)], 4.3)
+    assert check.verdict == "unsolved"
+    assert check.solution.blocked_by == ("TEA-Salicylate",)
+
+
+def test_urea_is_modelled_as_a_very_weak_base():
+    acid = [("Water", 90.0), ("Glycolic Acid", 10.0)]
+    with_urea = [("Water", 85.0), ("Glycolic Acid", 10.0), ("Urea", 5.0)]
+    result = solve_ph(with_urea)
+    assert "Urea" in result.species
+    assert result.ph > solve_ph(acid).ph
 
 
 def test_oil_phase_acid_skipped_but_oil_phase_base_counted():

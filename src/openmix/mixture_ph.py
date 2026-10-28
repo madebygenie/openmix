@@ -23,19 +23,22 @@ HOW IT STAYS HONEST
 The solver balances charge over the species it recognises. Its usefulness
 rests on an asymmetry:
 
-  * An acid it fails to recognise can only make the true pH LOWER than the
-    computed one. So the acid ledger may be incomplete.
-  * A base it fails to recognise could make the true pH HIGHER. So the base
-    ledger must be closed: any water-phase ingredient whose name marks it as
-    a plausible base (a sodium or potassium salt, an amine, a hydroxide, an
-    anionic gum) and that is not modelled blocks the solve, unless even the
-    most base-dense plausible substance at that dose could not move the pH
-    by more than the solver's demonstrated accuracy.
+  * A FREE acid (dosed fully protonated, like citric or glycolic acid) that
+    it fails to recognise can only make the true pH LOWER than the computed
+    one. So free acids may be missing from the ledger.
+  * Anything else it fails to recognise could make the true pH HIGHER: a
+    base, and also a salt of an acid, an acid salt (a bitartrate, a hydrogen
+    citrate) or a zwitterion (an amino acid, betaine), all of which take up
+    protons. So the ledger must otherwise be closed: any water-phase
+    ingredient whose name marks it as one of these and that is not modelled
+    blocks the solve, unless even the most base-dense plausible substance at
+    that dose could not move the pH by more than UNMODELLED_BASE_MAX_SHIFT.
 
-With the base ledger closed, the computed pH is an upper bound. "The
-declared pH is unreachably high" is then a finding that survives an
-incomplete ingredient list; "the declared pH is lower than computed" is not
-a contradiction, because acid can always be added.
+With that ledger closed, the computed pH is an upper bound. "The declared pH
+is unreachably high" is then a finding that survives free acids missing from
+the ingredient list; "the declared pH is lower than computed" is not a
+contradiction, because acid can always be added. The guard that closes the
+ledger is a name heuristic, so the bound is only as good as the names.
 
 The data file applies the same rule to its own constants: where sources
 disagree it takes the higher pKa and the lower solubility, both of which
@@ -139,23 +142,40 @@ COSOLVENT_NAMES = frozenset({
     "DIPROPYLENE GLYCOL", "HEXYLENE GLYCOL", "METHYLPROPANEDIOL",
 })
 
-# Names that mark an ingredient as a plausible base: cations of salts (a salt
-# of a weak acid is a base), hydroxides and oxides, basic anions, nitrogen
-# bases, zwitterions whose carboxylate takes up protons in acid (amino acids,
-# betaine), and anionic polysaccharides and proteins (carboxylate salts). This
-# is deliberately over-broad: a false match costs an answer, a missed base
-# costs a wrong one. It is still a name heuristic and cannot see a base sold
-# under a name that carries none of these words.
+# Names that mark an ingredient as a plausible base. Anything that is not a
+# free acid can carry base capacity: salts of weak acids (metal cations, and
+# the amine-salt prefixes TEA-, MEA-, DEA-, AMP- and their kin), acid salts
+# (bitartrates, hydrogen citrates), choline salts, hydroxides and oxides,
+# basic anions, nitrogen bases, zwitterions whose carboxylate takes up protons
+# in acid (amino acids, betaine, taurine), proteins and their hydrolysates,
+# and anionic polysaccharides (carboxylate salts). This is deliberately
+# over-broad: a false match costs an answer, a missed base costs a wrong one.
+# It is still a name heuristic and cannot see a base sold under a name that
+# carries none of these words.
 _PLAUSIBLE_BASE = re.compile(
+    # cations, and the amine-salt prefixes of INCI names
     r"\b(SODIUM|POTASSIUM|LITHIUM|AMMONIUM|CALCIUM|MAGNESIUM|ZINC|ALUMINUM|"
-    r"ALUMINIUM|FERROUS|FERRIC|IRON|COPPER|CUPRIC|MANGANESE|"
+    r"ALUMINIUM|FERROUS|FERRIC|IRON|COPPER|CUPRIC|MANGANESE|CHOLINE|"
     r"(DI|TRI|TETRA|PENTA|HEXA)(SODIUM|POTASSIUM))\b"
-    r"|HYDROXIDE|\bOXIDE\b|CARBONATE|PHOSPHATE|BORATE|BORAX|SILICATE"
+    r"|\b(TEA|MEA|DEA|TIPA|MIPA|AMP)-|\bDIMETHYL MEA\b|\bTROLAMINE\b|CHLORHEXIDINE"
+    # basic anions and acid salts
+    r"|HYDROXIDE|\bOXIDE\b|CARBONATE|PHOSPHATE|BORATE|BORAX|SILICATE|TARTRATE"
+    r"|\bBI(SULFATE|SULFITE|PHOSPHATE)\b"
+    r"|\bHYDROGEN (CITRATE|TARTRATE|PHOSPHATE|SULFATE|PHTHALATE|MALATE|SUCCINATE)\b"
+    # nitrogen bases
     r"|AMINE\b|AMINO|AMMONIA|TROMETHAMINE|ETHANOLAMINE|NIACINAMIDE|NICOTINAMIDE"
+    r"|\bNIACIN\b|PYRIDOXINE|\bUREA\b"
+    # amino acids and other zwitterions
     r"|ARGININE|LYSINE|HISTIDINE|ORNITHINE|CITRULLINE|ALANINE|SERINE|PROLINE|THREONINE"
-    r"|LEUCINE|VALINE|CYSTEINE|GLUTAMINE|ASPARAGINE|GLUTAMIC|ASPARTIC|\bGLYCINE\b(?!\s+SOJA)"
-    r"|BETAINE|CARNITINE|CREATINE|CHITOSAN|PROTEIN|PEPTIDE"
-    r"|XANTHAN|CELLULOSE GUM|\bALGIN\b|CARRAGEENAN|GELLAN|HYALURON"
+    r"|LEUCINE|VALINE|CYSTEINE|CYSTINE|GLUTAMINE|ASPARAGINE|GLUTAMIC|ASPARTIC"
+    r"|\bGLYCINE\b(?!\s+SOJA)|METHIONINE|TRYPTOPHAN|TYROSINE|THEANINE|TAURINE|CARNOSINE"
+    r"|ANSERINE|SARCOSINE|ERGOTHIONEINE|GLUTATHIONE|ECTOIN|BETAINE|CARNITINE|CREATINE"
+    # proteins and hydrolysates
+    r"|PROTEIN|PEPTIDE|HYDROLYZED|COLLAGEN|GELATIN|KERATIN|ELASTIN|WHEY|CASEIN|ALBUMIN"
+    r"|\bSILK\b|SERICIN|CHITOSAN"
+    # anionic polysaccharides
+    r"|XANTHAN|CELLULOSE GUM|\bALGIN\b|CARRAGEENAN|GELLAN|HYALURON|PECTIN|ACACIA"
+    r"|\bARABIC\b|TRAGACANTH"
 )
 
 _OIL_PHASE = re.compile(r"oil", re.IGNORECASE)
@@ -703,8 +723,9 @@ class DeclaredPHCheck:
     ``verdict``:
       consistent   the computed pH is within ``tolerance`` of the declared one.
       unreachable  the declared pH exceeds the computed upper bound by more
-                   than ``tolerance``. Unmodelled acids would only lower the
-                   true pH further, so this holds on an incomplete acid list.
+                   than ``tolerance``. Unmodelled free acids would only lower
+                   the true pH further, so this holds when free acids are
+                   missing from the list.
                    ``base_to_reach`` is the dose (% w/w, displacing water) of
                    ``base`` that brings the computed pH to the declared value.
       needs_acid   the declared pH is below the computed one by more than
@@ -732,8 +753,8 @@ class DeclaredPHCheck:
             ),
             "unreachable": (
                 f"Declared pH {self.declared_ph:g}: UNREACHABLE. The composition's upper bound "
-                f"is pH {self.bound_ph:.2f}; its acids hold it lower, and acids the solver does "
-                f"not model could only lower it further."
+                f"is pH {self.bound_ph:.2f}; its acids hold it lower, and free acids the solver "
+                f"does not model could only lower it further."
             ),
             "needs_acid": (
                 f"Declared pH {self.declared_ph:g}: below the computed {self.solution.ph:.2f}. "

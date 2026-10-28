@@ -20,22 +20,26 @@
 #                     counted as dissolved.
 #
 # Selection rules. These follow from the solver's one guarantee: the computed
-# pH is an upper bound on the true pH whenever the base ledger is closed.
+# pH is an upper bound on the true pH when everything in the water phase that
+# is not a free acid is modelled (see mixture_ph.py).
 #
 #   1. Where published pKa values disagree, the highest well-sourced value is
 #      used. A higher pKa raises the computed pH for an acid and for a base
 #      alike, so this choice keeps the bound.
 #   2. Where water solubilities disagree, the lowest is used, for the same
 #      reason: less dissolved acid, higher computed pH.
-#   3. An acid enters this file only when its pKa ladder is verified. Leaving
-#      an acid out can only raise the computed pH, so an omission is safe; a
-#      wrong acid is not. Omitted for that reason: tartaric and malic acid
-#      (sources disagree), gluconolactone (hydrolysis to gluconic acid is
-#      partial, so its acid dose is unknown), phytic acid (incomplete ladder),
-#      azelaic and ferulic acid (unverified ladder, sparingly soluble), kojic
-#      acid (pKa near 8, inert at formulating pH).
-#   4. A BASE must be here to be counted. An unmodelled base blocks the solve
-#      (see mixture_ph.py), so salts and amines are listed generously.
+#   3. A free acid (dosed fully protonated) enters this file only when its pKa
+#      ladder is verified. Leaving a free acid out can only raise the computed
+#      pH, so an omission is safe; a wrong acid is not. Omitted for that
+#      reason: tartaric and malic acid (sources disagree), gluconolactone
+#      (hydrolysis to gluconic acid is partial, so its acid dose is unknown),
+#      phytic acid (incomplete ladder), azelaic and ferulic acid (unverified
+#      ladder, sparingly soluble), kojic acid (pKa near 8, inert at
+#      formulating pH). Their SALTS are not safe to omit: a salt, an acid salt
+#      or a zwitterion carries base capacity, and blocks the solve unless it
+#      is listed here.
+#   4. A BASE must be here to be counted. An unmodelled base blocks the solve,
+#      so salts and amines are listed generously.
 #
 # Doses are read as the pure, anhydrous substance named by the formula. Enter a
 # raw material sold as a solution (glycolic acid 70%, lactic acid 88%, sodium
@@ -295,6 +299,13 @@
   source: P65 (20 C, pyridinium conjugate acid)
   aliases: [Nicotinamide]
   note: A base below pH 5. At 5% in an acid serum it takes up a large share of the free acid.
+
+- name: Urea
+  formula: CH4N2O
+  pka: [0.10]
+  charge_protonated: 1
+  source: P65 (21 C, conjugate acid, p. 450)
+  note: A very weak base; it takes up a measurable share of protons only below about pH 2.
 
 # ---------------------------------------------------------------------------
 # Neutral salts: no proton transfer, ionic strength only

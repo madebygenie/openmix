@@ -574,7 +574,7 @@ def _observe_ph_reachability(formula: Formula, result: FormulationObservation):
             observed=observed,
             expected=expected,
             agreement="discrepancy",
-            detail=(f"The acids hold the pH at or below {check.bound_ph:.2f}; acids the "
+            detail=(f"The acids hold the pH at or below {check.bound_ph:.2f}; free acids the "
                     f"solver does not model could only lower it further.{fix}"),
             source=source,
             confidence=CONF_VALIDATED_EQUATION,

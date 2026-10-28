@@ -16,10 +16,11 @@ states: its pH, and the elemental or vitamin dose its ingredients deliver.
   iterated to self-consistent ionic strength (or ideal, on request).
   `solve_ph`, `check_declared_ph` (consistent / unreachable / needs acid /
   unsolved, with the base dose that reaches an unreachable target) and the
-  molality-level `equilibrium_ph`. The acid ledger may be incomplete; an
-  unmodelled plausible base blocks the solve unless a worst-case bound shows
-  it cannot move the pH by more than 0.05. The computed pH is therefore an
-  upper bound. Sparingly soluble acids dissolve only to their intrinsic
+  molality-level `equilibrium_ph`. Free acids may be missing from the ledger;
+  an unmodelled ingredient whose name marks it as a base, a salt, an acid salt
+  or a zwitterion blocks the solve unless a worst-case bound shows it cannot
+  move the pH by more than 0.05. The computed pH is then an upper bound, as
+  good as the ingredient names it is given. Sparingly soluble acids dissolve only to their intrinsic
   solubility.
 - `knowledge/data/acid_base_species.yaml`: 41 species, every pKa and
   solubility cited, chosen by a stated rule (highest published pKa, lowest

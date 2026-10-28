@@ -103,8 +103,8 @@ PH:
       Expected: Optimal pH 2.5-3.5 for Ascorbic Acid
   [!] formula: Composition solves to pH 3.88 (ionic strength 0.19 mol/kg)
       Expected: Declared pH 5.5
-      The acids hold the pH at or below 3.88; acids the solver does not model
-      could only lower it further. Sodium Hydroxide 1.08% w/w (displacing
+      The acids hold the pH at or below 3.88; free acids the solver does not
+      model could only lower it further. Sodium Hydroxide 1.08% w/w (displacing
       water) would reach it.
 
 Concern count: 5.2 (lower = better, 0 = no concerns)
@@ -150,8 +150,8 @@ print(check_declared_ph(toner, assume_inert=["Xanthan Gum"]))
 
 ```
 Declared pH 3.8: UNREACHABLE. The composition's upper bound is pH 2.33; its
-acids hold it lower, and acids the solver does not model could only lower it
-further.
+acids hold it lower, and free acids the solver does not model could only lower
+it further.
   Sodium Hydroxide to reach it: 2.24% w/w (displacing water).
 Mixture pH (charge balance, Davies activity): 2.33
   Ionic strength: 0.046 mol/kg
@@ -162,7 +162,7 @@ Mixture pH (charge balance, Davies activity): 2.33
   above the computed one
 ```
 
-**Why one direction can be trusted.** An acid the solver does not recognise can only lower the true pH; a base it does not recognise could raise it. So the acid list may be incomplete, but every plausible base must be modelled, or shown by a worst-case bound unable to move the pH by more than 0.05. With the base ledger closed, the computed pH is an upper bound: "declared pH unreachable" holds even on an incomplete ingredient list, while a declared pH below the computed one is never flagged, because acid can always be added. The species table ([`acid_base_species.yaml`](src/openmix/knowledge/data/acid_base_species.yaml), every pKa and solubility cited) follows the same rule: the highest published pKa, the lowest solubility, and acids left out rather than guessed. Sparingly soluble acids (salicylic, benzoic, sorbic) dissolve only to their intrinsic solubility.
+**Why one direction can be trusted.** A *free* acid (dosed fully protonated, like citric or glycolic acid) that the solver does not recognise can only lower the true pH. Anything else it does not recognise could raise it: a base, but also a salt of an acid, an acid salt (a bitartrate, a hydrogen citrate) or a zwitterion (an amino acid, betaine, taurine), because each takes up protons. So free acids may be missing, but everything else in the water phase must be modelled, or shown by a worst-case bound unable to move the pH by more than 0.05; an unmodelled ingredient whose name marks it as one of these blocks the answer. With that ledger closed, the computed pH is an upper bound: "declared pH unreachable" holds even when free acids are missing from the list, while a declared pH below the computed one is never flagged, because acid can always be added. The guard works on ingredient names, so the bound is only as good as the names. The species table ([`acid_base_species.yaml`](src/openmix/knowledge/data/acid_base_species.yaml), every pKa and solubility cited) follows the same rule: the highest published pKa, the lowest solubility, and free acids left out rather than guessed. Sparingly soluble acids (salicylic, benzoic, sorbic) dissolve only to their intrinsic solubility, one limit per acid shared with its salts.
 
 **Validation** ([`tests/test_mixture_ph.py`](tests/test_mixture_ph.py)):
 

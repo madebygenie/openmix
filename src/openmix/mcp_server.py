@@ -238,9 +238,12 @@ def solve_mixture_ph(
 
     Uses polyprotic acids, their salts, amines and strong bases at the stated
     mass fractions, with Davies activity corrections. The computed pH is an
-    upper bound: an acid the solver does not know can only lower the true pH.
-    A water-phase ingredient that could be a base and is not modelled blocks
-    the answer instead of being ignored.
+    upper bound only in one sense: a FREE acid (dosed fully protonated) that
+    the solver does not know can only lower the true pH. Salts, acid salts
+    (bitartrates), zwitterions (amino acids) and bases can raise it, so an
+    unmodelled ingredient whose name marks it as one of these blocks the
+    answer instead of being ignored. That guard works on names, so the bound
+    is only as good as the ingredient names given.
 
     With declared_ph, also reports whether that pH is reachable: consistent,
     unreachable (with the sodium hydroxide dose that would reach it), or
