@@ -11,10 +11,10 @@ from openmix.dose_basis import DOSE_DATA_PATH, convert_dose, known_forms
 # computed factor must land within half a percentage point.
 @pytest.mark.parametrize("form, published", [
     ("Calcium Carbonate", 0.40),
-    ("Calcium Citrate", 0.21),
+    ("Calcium Citrate Tetrahydrate", 0.21),
     ("Ferrous Fumarate", 0.33),
     ("Ferrous Sulfate Heptahydrate", 0.20),
-    ("Ferrous Gluconate", 0.12),
+    ("Ferrous Gluconate Dihydrate", 0.12),
 ])
 def test_elemental_factors_match_ods(form, published):
     assert convert_dose(form).factor == pytest.approx(published, abs=0.005)
@@ -26,7 +26,6 @@ def test_elemental_factors_match_ods(form, published):
     ("Zinc Sulfate Heptahydrate", 65.38 / 287.541),
     ("Magnesium Oxide", 24.305 / 40.304),
     ("Trimagnesium Dicitrate Anhydrous", 3 * 24.305 / 451.113),
-    ("Cyanocobalamin", 58.933 / 1355.388),
     ("Retinyl Palmitate", 286.459 / 524.874),                 # C20H30O / C36H60O2
     ("Ascorbyl Palmitate", 176.124 / 414.538),                # C6H8O6 / C22H38O7
 ])
@@ -93,6 +92,7 @@ def test_hydrate_ambiguity_returns_every_candidate():
 
 @pytest.mark.parametrize("name", [
     "Magnesium Citrate", "Zinc Sulfate", "Ferrous Sulfate", "Tocopheryl Acetate", "Tocopherol",
+    "Calcium Citrate", "Ferrous Gluconate",
 ])
 def test_ambiguous_names(name):
     assert convert_dose(name).status == "ambiguous"
@@ -119,7 +119,10 @@ def test_unknown_suggests_listed_forms_without_choosing():
     assert "Calcium Ascorbate Dihydrate" in result.note
 
 
-@pytest.mark.parametrize("name", ["L-Methylfolate", "Sodium Ascorbyl Phosphate", "Mixed Tocopherols"])
+@pytest.mark.parametrize("name", [
+    "L-Methylfolate", "Sodium Ascorbyl Phosphate", "Mixed Tocopherols",
+    "Cyanocobalamin", "Methylcobalamin",
+])
 def test_no_standard_conversion_says_why(name):
     result = convert_dose(name, 100)
     assert result.status == "unknown"
@@ -179,3 +182,11 @@ def test_full_reference_is_printed():
     assert "[IOM00] Institute of Medicine" in out
     assert "[FCC-ZN] Food Chemicals Codex" in str(convert_dose("Zinc Gluconate"))
     assert "[ODS-F]" in str(convert_dose("L-Methylfolate"))
+
+
+def test_cobalamins_do_not_answer_with_cobalt():
+    """Cobalt content is not vitamin B12 activity; a cobalt figure invites
+    reading it as one."""
+    for name in ("Cyanocobalamin", "Methylcobalamin"):
+        assert convert_dose(name).status == "unknown"
+        assert convert_dose(name, basis="cobalt").status == "unknown"

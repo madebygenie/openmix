@@ -137,11 +137,17 @@ conversions:
     element: Ca
     source: CIAAW; agrees with ODS-CA (40%)
   - form: Calcium Citrate Tetrahydrate
-    aliases: [Calcium Citrate, Tricalcium Dicitrate Tetrahydrate]
+    aliases: [Tricalcium Dicitrate Tetrahydrate]
     formula: Ca3(C6H5O7)2·4H2O
     basis: calcium
     element: Ca
     source: CIAAW; the tetrahydrate is the form behind ODS-CA (21%)
+  - form: Calcium Citrate Anhydrous
+    aliases: [Tricalcium Dicitrate Anhydrous]
+    formula: Ca3(C6H5O7)2
+    basis: calcium
+    element: Ca
+    source: CIAAW
   - form: Calcium Lactate Pentahydrate
     formula: C6H10CaO6·5H2O
     basis: calcium
@@ -170,11 +176,15 @@ conversions:
     element: Fe
     source: CIAAW
   - form: Ferrous Gluconate Dihydrate
-    aliases: [Ferrous Gluconate]
     formula: C12H22FeO14·2H2O
     basis: iron
     element: Fe
     source: CIAAW; the dihydrate is the form behind ODS-FE (12%)
+  - form: Ferrous Gluconate Anhydrous
+    formula: C12H22FeO14
+    basis: iron
+    element: Fe
+    source: CIAAW
   - form: Ferrous Bisglycinate
     formula: C4H8FeN2O4
     basis: iron
@@ -228,16 +238,6 @@ conversions:
     formula: C12H22CuO14
     basis: copper
     element: Cu
-    source: CIAAW
-  - form: Cyanocobalamin
-    formula: C63H88CoN14O14P
-    basis: cobalt
-    element: Co
-    source: CIAAW
-  - form: Methylcobalamin
-    formula: C63H91CoN13O14P
-    basis: cobalt
-    element: Co
     source: CIAAW
 
   # --- Vitamin A (retinol activity equivalents) ---------------------------
@@ -337,6 +337,12 @@ conversions:
     source: IOM98; ODS-F
 
 ambiguous:
+  - name: Calcium Citrate
+    forms: [Calcium Citrate Tetrahydrate, Calcium Citrate Anhydrous]
+    note: The ODS figure of 21% calcium (ODS-CA) is the tetrahydrate; the anhydrous salt is 24%.
+  - name: Ferrous Gluconate
+    forms: [Ferrous Gluconate Dihydrate, Ferrous Gluconate Anhydrous]
+    note: The ODS figure of 12% iron (ODS-FE) is the dihydrate; the anhydrous salt is 12.5%.
   - name: Zinc Gluconate
     forms: [Zinc Gluconate Anhydrous, Zinc Gluconate Trihydrate]
     note: Sold as a mixture of hydrates up to the trihydrate (FCC-ZN); name the form or use the assay on the anhydrous basis.
@@ -360,6 +366,19 @@ ambiguous:
     note: The INCI name also covers mixed tocopherols, whose beta, gamma and delta forms do not count toward vitamin E (IOM00).
 
 no_standard:
+  - name: Cyanocobalamin
+    basis: vitamin B12
+    reason: No established factor converts a cobalamin to a common vitamin B12 basis or to another cobalamin; the compound's cobalt content is not its vitamin activity.
+  - name: Methylcobalamin
+    basis: vitamin B12
+    reason: No established factor converts a cobalamin to a common vitamin B12 basis or to another cobalamin; the compound's cobalt content is not its vitamin activity.
+  - name: Hydroxocobalamin
+    basis: vitamin B12
+    reason: No established factor converts a cobalamin to a common vitamin B12 basis or to another cobalamin; the compound's cobalt content is not its vitamin activity.
+  - name: Adenosylcobalamin
+    aliases: [Cobamamide]
+    basis: vitamin B12
+    reason: No established factor converts a cobalamin to a common vitamin B12 basis or to another cobalamin; the compound's cobalt content is not its vitamin activity.
   - name: L-Methylfolate
     aliases: [Calcium L-Methylfolate, 5-MTHF, L-5-Methyltetrahydrofolate]
     basis: folate (DFE)
