@@ -1,0 +1,370 @@
+# Dose-basis conversions (openmix.dose_basis).
+#
+# A supplement label declares the element or the vitamin activity, not the
+# weight of the compound that carries it: 50 mg of zinc gluconate is not 50 mg
+# of zinc. Each conversion below gives the mass of the basis delivered per
+# mass of the form as dosed.
+#
+# How a factor is built, in order of preference:
+#
+#   element          n * A(element) / M(form), from the formula and the CIAAW
+#                    standard atomic weights (openmix.knowledge.atomic_weights).
+#   active_formula   active_per_form * M(active) / M(form): the molar share of
+#                    the vitamin a salt or ester carries.
+#   convention_factor  multiplies either of the above, or stands alone, where an
+#                    authority defines activity rather than mass (all-rac
+#                    tocopherol counts half; folic acid counts 1.7 DFE).
+#
+# No factor here is typed by hand except a cited convention. Forms sold in more
+# than one hydrate are named with the hydrate; the bare commercial name is
+# listed under `ambiguous` and returns every candidate rather than a guess.
+# Forms with no established conversion are listed under `no_standard` so the
+# answer says why it is "unknown".
+#
+# Sources (cited per entry by key):
+#   CIAAW   Molar masses: CIAAW abridged standard atomic weights 2024 (Prohaska
+#           et al., Pure Appl. Chem. 94, 573-600, 2022).
+#   IOM98   Institute of Medicine, Dietary Reference Intakes for Thiamin,
+#           Riboflavin, Niacin, Vitamin B6, Folate, Vitamin B12, Pantothenic
+#           Acid, Biotin, and Choline, National Academy Press, 1998 (DFE).
+#   IOM00   Institute of Medicine, Dietary Reference Intakes for Vitamin C,
+#           Vitamin E, Selenium, and Carotenoids, National Academy Press, 2000
+#           (vitamin E is the 2R-stereoisomeric forms of alpha-tocopherol).
+#   IOM01   Institute of Medicine, Dietary Reference Intakes for Vitamin A,
+#           Vitamin K, ... and Zinc, National Academy Press, 2001 (RAE).
+#   ODS-A   NIH Office of Dietary Supplements, Vitamin A fact sheet for health
+#           professionals (updated 10 Mar 2025): 1 mcg RAE = 1 mcg retinol =
+#           2 mcg beta-carotene from supplements.
+#   ODS-E   NIH ODS, Vitamin E fact sheet (updated 19 Oct 2026): synthetic
+#           all-rac alpha-tocopherol is about half as active as natural RRR.
+#   ODS-F   NIH ODS, Folate fact sheet (updated 30 Nov 2022): mcg DFE = mcg
+#           food folate + 1.7 x mcg folic acid (FDA labeling); conversion
+#           factors for 5-MTHF have not been formally established.
+#   ODS-CA  NIH ODS, Calcium fact sheet (updated 22 Jun 2026): calcium
+#           carbonate is 40% calcium, calcium citrate 21%.
+#   ODS-FE  NIH ODS, Iron fact sheet (updated 4 Sep 2025): ferrous fumarate
+#           33%, ferrous sulfate 20%, ferrous gluconate 12% elemental iron.
+#   EU-C    Directive 2002/46/EC, Annex II as substituted by Commission
+#           Regulation (EC) No 1170/2009: L-ascorbyl 6-palmitate and the
+#           sodium, calcium, potassium, magnesium and zinc L-ascorbates are
+#           permitted vitamin C forms in food supplements.
+#   FCC-ZN  Food Chemicals Codex, Zinc Gluconate: a mixture of hydration
+#           states up to the trihydrate, assayed on the anhydrous basis.
+
+conversions:
+
+  # --- Zinc ---------------------------------------------------------------
+  - form: Zinc Gluconate Anhydrous
+    formula: C12H22O14Zn
+    basis: zinc
+    element: Zn
+    source: CIAAW
+  - form: Zinc Gluconate Trihydrate
+    formula: C12H22O14Zn·3H2O
+    basis: zinc
+    element: Zn
+    source: CIAAW
+  - form: Zinc Sulfate Monohydrate
+    formula: ZnSO4·H2O
+    basis: zinc
+    element: Zn
+    source: CIAAW
+  - form: Zinc Sulfate Heptahydrate
+    formula: ZnSO4·7H2O
+    basis: zinc
+    element: Zn
+    source: CIAAW
+  - form: Zinc Oxide
+    formula: ZnO
+    basis: zinc
+    element: Zn
+    source: CIAAW
+
+  # --- Magnesium ----------------------------------------------------------
+  - form: Magnesium Oxide
+    formula: MgO
+    basis: magnesium
+    element: Mg
+    source: CIAAW
+  - form: Trimagnesium Dicitrate Anhydrous
+    formula: Mg3(C6H5O7)2
+    basis: magnesium
+    element: Mg
+    source: CIAAW
+  - form: Trimagnesium Dicitrate Nonahydrate
+    formula: Mg3(C6H5O7)2·9H2O
+    basis: magnesium
+    element: Mg
+    source: CIAAW
+  - form: Magnesium Hydrogen Citrate
+    formula: MgC6H6O7
+    basis: magnesium
+    element: Mg
+    source: CIAAW
+  - form: Magnesium Chloride Hexahydrate
+    formula: MgCl2·6H2O
+    basis: magnesium
+    element: Mg
+    source: CIAAW
+  - form: Magnesium Sulfate Heptahydrate
+    formula: MgSO4·7H2O
+    basis: magnesium
+    element: Mg
+    source: CIAAW
+
+  # --- Calcium ------------------------------------------------------------
+  - form: Calcium Carbonate
+    formula: CaCO3
+    basis: calcium
+    element: Ca
+    source: CIAAW; agrees with ODS-CA (40%)
+  - form: Calcium Citrate Tetrahydrate
+    aliases: [Calcium Citrate, Tricalcium Dicitrate Tetrahydrate]
+    formula: Ca3(C6H5O7)2·4H2O
+    basis: calcium
+    element: Ca
+    source: CIAAW; the tetrahydrate is the form behind ODS-CA (21%)
+  - form: Calcium Lactate Pentahydrate
+    formula: C6H10CaO6·5H2O
+    basis: calcium
+    element: Ca
+    source: CIAAW
+  - form: Calcium Ascorbate Dihydrate
+    formula: Ca(C6H7O6)2·2H2O
+    basis: calcium
+    element: Ca
+    source: CIAAW
+
+  # --- Iron ---------------------------------------------------------------
+  - form: Ferrous Fumarate
+    formula: C4H2FeO4
+    basis: iron
+    element: Fe
+    source: CIAAW; agrees with ODS-FE (33%)
+  - form: Ferrous Sulfate Heptahydrate
+    formula: FeSO4·7H2O
+    basis: iron
+    element: Fe
+    source: CIAAW; agrees with ODS-FE (20%)
+  - form: Ferrous Sulfate Monohydrate
+    formula: FeSO4·H2O
+    basis: iron
+    element: Fe
+    source: CIAAW
+  - form: Ferrous Gluconate Dihydrate
+    aliases: [Ferrous Gluconate]
+    formula: C12H22FeO14·2H2O
+    basis: iron
+    element: Fe
+    source: CIAAW; the dihydrate is the form behind ODS-FE (12%)
+  - form: Ferrous Bisglycinate
+    formula: C4H8FeN2O4
+    basis: iron
+    element: Fe
+    source: CIAAW
+
+  # --- Other minerals -----------------------------------------------------
+  - form: Potassium Chloride
+    formula: KCl
+    basis: potassium
+    element: K
+    source: CIAAW
+  - form: Potassium Citrate Monohydrate
+    formula: C6H5K3O7·H2O
+    basis: potassium
+    element: K
+    source: CIAAW
+  - form: Potassium Iodide
+    formula: KI
+    basis: iodine
+    element: I
+    source: CIAAW
+  - form: Sodium Chloride
+    formula: NaCl
+    basis: sodium
+    element: Na
+    source: CIAAW
+  - form: Sodium Selenite Anhydrous
+    formula: Na2SeO3
+    basis: selenium
+    element: Se
+    source: CIAAW
+  - form: Sodium Selenite Pentahydrate
+    formula: Na2SeO3·5H2O
+    basis: selenium
+    element: Se
+    source: CIAAW
+  - form: L-Selenomethionine
+    aliases: [Selenomethionine]
+    formula: C5H11NO2Se
+    basis: selenium
+    element: Se
+    source: CIAAW
+  - form: Chromium Picolinate
+    formula: C18H12CrN3O6
+    basis: chromium
+    element: Cr
+    source: CIAAW
+  - form: Cupric Gluconate
+    aliases: [Copper Gluconate]
+    formula: C12H22CuO14
+    basis: copper
+    element: Cu
+    source: CIAAW
+  - form: Cyanocobalamin
+    formula: C63H88CoN14O14P
+    basis: cobalt
+    element: Co
+    source: CIAAW
+  - form: Methylcobalamin
+    formula: C63H91CoN13O14P
+    basis: cobalt
+    element: Co
+    source: CIAAW
+
+  # --- Vitamin A (retinol activity equivalents) ---------------------------
+  - form: Retinol
+    formula: C20H30O
+    basis: vitamin A (RAE)
+    active_formula: C20H30O
+    source: IOM01; ODS-A
+  - form: Retinyl Acetate
+    formula: C22H32O2
+    basis: vitamin A (RAE)
+    active_formula: C20H30O
+    source: IOM01 (RAE is defined on retinol); molar share by CIAAW
+  - form: Retinyl Palmitate
+    formula: C36H60O2
+    basis: vitamin A (RAE)
+    active_formula: C20H30O
+    source: IOM01 (RAE is defined on retinol); molar share by CIAAW
+  - form: Beta-Carotene
+    basis: vitamin A (RAE)
+    convention_factor: 0.5
+    condition: from a supplement; beta-carotene in food counts 1/12
+    source: IOM01; ODS-A
+
+  # --- Vitamin E (mg alpha-tocopherol) ------------------------------------
+  - form: RRR-alpha-Tocopherol
+    aliases: [d-alpha-Tocopherol]
+    formula: C29H50O2
+    basis: vitamin E (alpha-tocopherol)
+    active_formula: C29H50O2
+    source: IOM00; ODS-E
+  - form: all-rac-alpha-Tocopherol
+    aliases: [dl-alpha-Tocopherol]
+    formula: C29H50O2
+    basis: vitamin E (alpha-tocopherol)
+    active_formula: C29H50O2
+    convention_factor: 0.5
+    source: IOM00 (half of all-rac is 2R); ODS-E
+  - form: RRR-alpha-Tocopheryl Acetate
+    aliases: [d-alpha-Tocopheryl Acetate]
+    formula: C31H52O3
+    basis: vitamin E (alpha-tocopherol)
+    active_formula: C29H50O2
+    source: IOM00; molar share by CIAAW
+  - form: all-rac-alpha-Tocopheryl Acetate
+    aliases: [dl-alpha-Tocopheryl Acetate]
+    formula: C31H52O3
+    basis: vitamin E (alpha-tocopherol)
+    active_formula: C29H50O2
+    convention_factor: 0.5
+    source: IOM00 (half of all-rac is 2R); molar share by CIAAW
+  - form: RRR-alpha-Tocopheryl Acid Succinate
+    aliases: [d-alpha-Tocopheryl Acid Succinate, d-alpha-Tocopheryl Succinate]
+    formula: C33H54O5
+    basis: vitamin E (alpha-tocopherol)
+    active_formula: C29H50O2
+    source: IOM00; molar share by CIAAW
+  - form: all-rac-alpha-Tocopheryl Acid Succinate
+    aliases: [dl-alpha-Tocopheryl Acid Succinate, dl-alpha-Tocopheryl Succinate]
+    formula: C33H54O5
+    basis: vitamin E (alpha-tocopherol)
+    active_formula: C29H50O2
+    convention_factor: 0.5
+    source: IOM00 (half of all-rac is 2R); molar share by CIAAW
+
+  # --- Vitamin C (ascorbic acid) ------------------------------------------
+  - form: Ascorbic Acid
+    aliases: [L-Ascorbic Acid]
+    formula: C6H8O6
+    basis: vitamin C (ascorbic acid)
+    active_formula: C6H8O6
+    source: EU-C
+  - form: Sodium Ascorbate
+    formula: C6H7NaO6
+    basis: vitamin C (ascorbic acid)
+    active_formula: C6H8O6
+    source: EU-C; molar share by CIAAW
+  - form: Calcium Ascorbate Dihydrate
+    formula: Ca(C6H7O6)2·2H2O
+    basis: vitamin C (ascorbic acid)
+    active_formula: C6H8O6
+    active_per_form: 2
+    source: EU-C; molar share by CIAAW
+  - form: Ascorbyl Palmitate
+    aliases: [L-Ascorbyl 6-Palmitate]
+    formula: C22H38O7
+    basis: vitamin C (ascorbic acid)
+    active_formula: C6H8O6
+    source: EU-C; molar share by CIAAW
+
+  # --- Folate (dietary folate equivalents) --------------------------------
+  - form: Folic Acid
+    basis: folate (DFE)
+    convention_factor: 1.7
+    condition: >-
+      with food (FDA labeling factor); 2.0 if taken on an empty stomach (IOM98)
+    source: IOM98; ODS-F
+
+ambiguous:
+  - name: Zinc Gluconate
+    forms: [Zinc Gluconate Anhydrous, Zinc Gluconate Trihydrate]
+    note: Sold as a mixture of hydrates up to the trihydrate (FCC-ZN); name the form or use the assay on the anhydrous basis.
+  - name: Zinc Sulfate
+    forms: [Zinc Sulfate Monohydrate, Zinc Sulfate Heptahydrate]
+    note: Both hydrates are articles of commerce; they differ by a factor of 1.6 in zinc.
+  - name: Magnesium Citrate
+    forms: [Trimagnesium Dicitrate Anhydrous, Trimagnesium Dicitrate Nonahydrate, Magnesium Hydrogen Citrate]
+    note: The name covers several citrates with 11 to 16% magnesium.
+  - name: Ferrous Sulfate
+    forms: [Ferrous Sulfate Heptahydrate, Ferrous Sulfate Monohydrate]
+    note: Dried ferrous sulfate is mostly monohydrate of variable water content.
+  - name: Sodium Selenite
+    forms: [Sodium Selenite Anhydrous, Sodium Selenite Pentahydrate]
+    note: Both forms are sold for supplement use.
+  - name: Tocopheryl Acetate
+    forms: [RRR-alpha-Tocopheryl Acetate, all-rac-alpha-Tocopheryl Acetate]
+    note: The INCI name covers natural and synthetic forms, which differ twofold in activity (IOM00).
+  - name: Tocopherol
+    forms: [RRR-alpha-Tocopherol, all-rac-alpha-Tocopherol]
+    note: The INCI name also covers mixed tocopherols, whose beta, gamma and delta forms do not count toward vitamin E (IOM00).
+
+no_standard:
+  - name: L-Methylfolate
+    aliases: [Calcium L-Methylfolate, 5-MTHF, L-5-Methyltetrahydrofolate]
+    basis: folate (DFE)
+    reason: Conversion factors for 5-MTHF have not been formally established; FDA allows a factor up to 1.7 (ODS-F).
+  - name: Sodium Ascorbyl Phosphate
+    basis: vitamin C (ascorbic acid)
+    reason: Not a permitted vitamin C source (EU-C); no established activity conversion.
+  - name: Magnesium Ascorbyl Phosphate
+    basis: vitamin C (ascorbic acid)
+    reason: Not a permitted vitamin C source (EU-C); no established activity conversion.
+  - name: Ascorbyl Glucoside
+    basis: vitamin C (ascorbic acid)
+    reason: Not a permitted vitamin C source (EU-C); no established activity conversion.
+  - name: Tetrahexyldecyl Ascorbate
+    basis: vitamin C (ascorbic acid)
+    reason: Not a permitted vitamin C source (EU-C); no established activity conversion.
+  - name: 3-O-Ethyl Ascorbic Acid
+    aliases: [Ethyl Ascorbic Acid]
+    basis: vitamin C (ascorbic acid)
+    reason: Not a permitted vitamin C source (EU-C); no established activity conversion.
+  - name: Mixed Tocopherols
+    basis: vitamin E (alpha-tocopherol)
+    reason: Only alpha-tocopherol counts (IOM00); the alpha share varies by lot.
+  - name: Retinyl Propionate
+    basis: vitamin A (RAE)
+    reason: A cosmetic ester with no established conversion to retinol activity.
