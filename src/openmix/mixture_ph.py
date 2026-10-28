@@ -121,16 +121,18 @@ PH_MAX = 14.0
 # An unmodelled ingredient is assumed to deliver at most this much base.
 MAX_BASE_EQUIVALENTS_PER_G = 1.0 / molar_mass("NH3")
 
-# The largest pH shift an unmodelled base may be shown to cause and still be
-# ignored. Equal to the tolerance at which the solver reproduces the NBS/NIST
-# standard buffers (tests/test_mixture_ph.py), so a bounded unknown cannot
-# change a result by more than the solver's own demonstrated error.
+# The largest worst-case pH shift for which unmodelled bases are let through
+# rather than blocking the solve. A policy value, set equal to the tolerance of
+# the standard-buffer tests (tests/test_mixture_ph.py) so it stays small beside
+# the reachability tolerance. It is not a claim about the solver's error, and
+# the shift actually found is added to the upper bound the verdict uses.
 UNMODELLED_BASE_MAX_SHIFT = 0.05
 
-# Policy default for check_declared_ph, not a measured error. It is ten times
-# the standard-buffer agreement, to absorb what the model does not represent:
-# activity above I = 0.5, cosolvents, temperature and hydrate basis. Callers
-# with better knowledge of their system should pass their own.
+# Policy default for check_declared_ph, not a measured error: ten times the
+# standard-buffer test tolerance (0.05), about twenty times the worst deviation
+# those buffers show (0.024). The margin is for what the model does not
+# represent: activity above I = 0.5, cosolvents, temperature, hydrate basis.
+# Callers with better knowledge of their system should pass their own.
 DEFAULT_REACHABILITY_TOLERANCE = 0.5
 
 WATER_NAMES = frozenset({
@@ -601,6 +603,7 @@ class PHSolution:
     ionic_strength: float | None = None
     activity: ActivityModel = "davies"
     bounded_unknowns: tuple[str, ...] = ()
+    unknown_base_shift: float = 0.0
     assumed_inert: tuple[str, ...] = ()
     adjusted_by: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
@@ -626,8 +629,8 @@ class PHSolution:
         ]
         if self.bounded_unknowns:
             lines.append(
-                f"  Unmodelled, shown unable to move the pH by more than "
-                f"{UNMODELLED_BASE_MAX_SHIFT}: {', '.join(self.bounded_unknowns)}"
+                f"  Unmodelled, at most +{self.unknown_base_shift:.3f} pH even as the "
+                f"strongest plausible base: {', '.join(self.bounded_unknowns)}"
             )
         if self.assumed_inert:
             lines.append(f"  Assumed inert by the caller: {', '.join(self.assumed_inert)}")
@@ -691,8 +694,10 @@ def _solve_ledger(ledger: _Ledger, activity: ActivityModel) -> PHSolution:
         return PHSolution(solved=False, reason="out_of_range", activity=activity)
 
     bounded: tuple[str, ...] = ()
+    shift = 0.0
     if ledger.unknown_bases:
-        if not _unknown_bases_are_bounded(ledger, systems, eq, activity):
+        worst = _worst_case_shift(ledger, systems, eq, activity)
+        if worst is None or worst > UNMODELLED_BASE_MAX_SHIFT:
             return PHSolution(
                 solved=False,
                 reason="unmodelled_base",
@@ -700,6 +705,7 @@ def _solve_ledger(ledger: _Ledger, activity: ActivityModel) -> PHSolution:
                 activity=activity,
             )
         bounded = tuple(i.inci_name for i in ledger.unknown_bases)
+        shift = worst
 
     seen: dict[str, None] = {}
     for sp, _ in ledger.entries:
@@ -712,28 +718,29 @@ def _solve_ledger(ledger: _Ledger, activity: ActivityModel) -> PHSolution:
         ionic_strength=eq.ionic_strength,
         activity=activity,
         bounded_unknowns=bounded,
+        unknown_base_shift=shift,
         assumed_inert=tuple(ledger.assumed_inert),
         adjusted_by=tuple(name for name, _ in ledger.adjusted_by),
         warnings=tuple(_warnings(ledger, eq)),
     )
 
 
-def _unknown_bases_are_bounded(
+def _worst_case_shift(
     ledger: _Ledger,
     systems: list[tuple[AcidBaseSpecies, float]],
     eq: Equilibrium,
     activity: ActivityModel,
-) -> bool:
-    """True when every unmodelled base together, delivering the most base any
-    formulating substance can per gram, still moves the pH by less than
-    ``UNMODELLED_BASE_MAX_SHIFT``."""
+) -> float | None:
+    """How far every unmodelled base together could raise the pH if each
+    delivered the most base any formulating substance can per gram. None when
+    that would push the pH off the modelled scale."""
     grams = sum(i.percentage for i in ledger.unknown_bases)
     worst_molality = grams * MAX_BASE_EQUIVALENTS_PER_G / (ledger.water_pct / 1000.0)
     try:
         worst = equilibrium_ph([*systems, (_WORST_CASE_BASE, worst_molality)], activity)
     except ValueError:
-        return False
-    return worst.ph - eq.ph <= UNMODELLED_BASE_MAX_SHIFT
+        return None
+    return worst.ph - eq.ph
 
 
 def _warnings(ledger: _Ledger, eq: Equilibrium) -> list[str]:
@@ -815,8 +822,8 @@ class DeclaredPHCheck:
             ),
             "unreachable": (
                 f"Declared pH {self.declared_ph:g}: UNREACHABLE. The composition's upper bound "
-                f"is pH {self.bound_ph:.2f}; its acids hold it lower, and free acids the solver "
-                f"does not model could only lower it further."
+                f"is pH {self.bound_ph:.2f}, more than the {self.tolerance:g} tolerance below "
+                f"it; free acids the solver does not model could only lower it further."
             ),
             "needs_acid": (
                 f"Declared pH {self.declared_ph:g}: below the computed {self.solution.ph:.2f}. "
@@ -848,9 +855,11 @@ def check_declared_ph(
     """Check a declared pH against the pH the composition produces.
 
     ``declared_ph`` defaults to ``formula.target_ph`` when a ``Formula`` is
-    passed. See ``DeclaredPHCheck`` for the verdicts. When the ionic strength
-    exceeds the Davies range, the verdict uses the higher of the Davies and
-    ideal values, so a doubtful activity correction cannot produce a finding.
+    passed. See ``DeclaredPHCheck`` for the verdicts. ``tolerance`` defaults
+    to ``DEFAULT_REACHABILITY_TOLERANCE`` (0.5 pH, a policy margin, not a
+    measured error). When the ionic strength exceeds the Davies range, the
+    verdict uses the higher of the Davies and ideal values, and the worst-case
+    shift of any bounded unmodelled base is added to the upper bound.
     """
     if declared_ph is None and isinstance(ingredients, Formula):
         declared_ph = ingredients.target_ph
@@ -884,6 +893,7 @@ def check_declared_ph(
         ideal = _solve_ledger(ledger, "ideal")
         if ideal.solved and ideal.ph is not None:
             bound = max(bound, ideal.ph)
+    bound += solution.unknown_base_shift
 
     if declared_ph > bound + tolerance:
         dose = _base_to_reach(ledger, registry[base_key], declared_ph, activity)

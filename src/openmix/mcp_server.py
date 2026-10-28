@@ -36,6 +36,8 @@ from __future__ import annotations
 
 from mcp.server.fastmcp import FastMCP
 
+from openmix.mixture_ph import DEFAULT_REACHABILITY_TOLERANCE
+
 mcp = FastMCP(
     "openmix",
     instructions="Computational formulation science: observe mixtures through "
@@ -233,6 +235,7 @@ def solve_mixture_ph(
     declared_ph: float | None = None,
     activity: str = "davies",
     assume_inert: list[str] | None = None,
+    tolerance: float = DEFAULT_REACHABILITY_TOLERANCE,
 ) -> str:
     """Solve the pH of a mixture's water phase by charge balance.
 
@@ -246,8 +249,10 @@ def solve_mixture_ph(
     is only as good as the ingredient names given.
 
     With declared_ph, also reports whether that pH is reachable: consistent,
-    unreachable (with the sodium hydroxide dose that would reach it), or
-    below the computed value (reachable by adding acid).
+    unreachable (with the sodium hydroxide dose that would reach it), below
+    the computed value (reachable by adding acid), or adjusted (a base listed
+    at 0% or q.s., so not assessable). "Unreachable" means the declared pH
+    sits more than `tolerance` above the computed upper bound.
 
     Args:
         ingredients: List of {"inci_name": str, "percentage": float} dicts,
@@ -256,6 +261,9 @@ def solve_mixture_ph(
         declared_ph: The pH the formula claims, to check for reachability.
         activity: "davies" (default) or "ideal".
         assume_inert: Ingredient names you know are not bases.
+        tolerance: pH margin for the reachability verdict. The default 0.5 is
+            a policy margin for what the model does not represent, not a
+            measured error.
     """
     from openmix.mixture_ph import check_declared_ph, solve_ph
 
@@ -266,7 +274,7 @@ def solve_mixture_ph(
             return str(solve_ph(ingredients, activity=activity,
                                 assume_inert=assume_inert or ()))
         return str(check_declared_ph(ingredients, declared_ph, activity=activity,
-                                     assume_inert=assume_inert or ()))
+                                     assume_inert=assume_inert or (), tolerance=tolerance))
     except ValueError as exc:
         return f"Invalid input: {exc}"
 

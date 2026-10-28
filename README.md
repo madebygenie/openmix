@@ -119,7 +119,7 @@ The engine caught: two ingredient interactions with confidence scores and litera
 
 ### Mixture pH by charge balance
 
-A target pH on a formula is a claim. `check_declared_ph` solves the water phase by charge balance (polyprotic acids, their salts, amines and strong bases at the stated mass fractions, Davies activity) and says whether the composition can reach it.
+A target pH on a formula is a claim. `check_declared_ph` solves the water phase by charge balance (polyprotic acids, their salts, amines and strong bases at the stated mass fractions, Davies activity) and says whether the composition can reach it. "Unreachable" means the declared pH sits more than a tolerance above the computed upper bound; the default, 0.5 pH, is a policy margin for what the model does not represent, not a measured error, and `tolerance=` (CLI `--tolerance`) changes it. A base listed at 0% or q.s. means the pH is adjusted, and the check says so instead of judging it.
 
 ```python
 from openmix import Formula
@@ -152,9 +152,9 @@ print(check_declared_ph(toner, assume_inert=["Xanthan Gum"]))
 ```
 
 ```
-Declared pH 3.8: UNREACHABLE. The composition's upper bound is pH 2.33; its
-acids hold it lower, and free acids the solver does not model could only lower
-it further.
+Declared pH 3.8: UNREACHABLE. The composition's upper bound is pH 2.33, more
+than the 0.5 tolerance below it; free acids the solver does not model could
+only lower it further.
   Sodium Hydroxide to reach it: 2.24% w/w (displacing water).
 Mixture pH (charge balance, Davies activity): 2.33
   Ionic strength: 0.046 mol/kg

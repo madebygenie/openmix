@@ -22,6 +22,7 @@ from openmix.validate import validate
 from openmix.score import score
 from openmix.observe import observe
 from openmix.knowledge.loader import load_knowledge
+from openmix.mixture_ph import DEFAULT_REACHABILITY_TOLERANCE
 
 
 def _load_formula(filepath: Path) -> Formula:
@@ -113,7 +114,8 @@ def cmd_ph(args):
         result = solve_ph(formula, activity=activity, assume_inert=inert)
         unreachable = False
     else:
-        result = check_declared_ph(formula, declared, activity=activity, assume_inert=inert)
+        result = check_declared_ph(formula, declared, activity=activity, assume_inert=inert,
+                                   tolerance=args.tolerance)
         unreachable = result.verdict == "unreachable"
     print(result)
 
@@ -487,6 +489,9 @@ def main():
     )
     php.add_argument("file", help="Path to formula YAML or JSON")
     php.add_argument("--declared", type=float, help="Declared pH (default: target_ph)")
+    php.add_argument("--tolerance", type=float, default=DEFAULT_REACHABILITY_TOLERANCE,
+                     help="pH margin for the unreachable verdict "
+                          f"(default: {DEFAULT_REACHABILITY_TOLERANCE}, a policy margin)")
     php.add_argument("--ideal", action="store_true",
                      help="Ideal-solution activities instead of Davies")
     php.add_argument("--assume-inert", nargs="+", metavar="NAME",

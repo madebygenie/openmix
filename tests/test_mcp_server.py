@@ -49,3 +49,11 @@ def test_tools_are_registered():
 
     names = {tool.name for tool in asyncio.run(mcp.list_tools())}
     assert {"solve_mixture_ph", "convert_dose_basis"} <= names
+
+
+def test_solve_mixture_ph_tolerance():
+    from openmix.mixture_ph import solve_ph
+
+    declared = solve_ph(TONER).ph + 0.3
+    assert "consistent" in solve_mixture_ph(TONER, declared_ph=declared)
+    assert "UNREACHABLE" in solve_mixture_ph(TONER, declared_ph=declared, tolerance=0.1)

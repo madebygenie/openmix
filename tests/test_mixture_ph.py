@@ -553,3 +553,26 @@ def test_botanical_waters_count_as_water_with_a_caveat(carrier):
     result = solve_ph([("Water", 10.0), (carrier, 80.0), *GLYCOLIC_IN_WATER[1:]])
     assert result.ph == pytest.approx(solve_ph(GLYCOLIC_IN_WATER).ph)
     assert any(f"counted as water: {carrier}" in w for w in result.warnings)
+
+
+# ---------------------------------------------------------------------------
+# Tolerance and the bounded-unknown shift
+# ---------------------------------------------------------------------------
+
+
+def test_unreachable_text_states_the_tolerance():
+    assert "more than the 0.5 tolerance below it" in str(check_declared_ph(TONER))
+
+
+def test_tolerance_decides_the_verdict():
+    declared = solve_ph(TONER).ph + 0.3
+    assert check_declared_ph(TONER, declared).verdict == "consistent"
+    assert check_declared_ph(TONER, declared, tolerance=0.1).verdict == "unreachable"
+
+
+def test_bounded_unknown_shift_is_added_to_the_bound():
+    formula = [*BUFFER, ("Palmitoyl Tripeptide-1", 0.0001)]
+    check = check_declared_ph(formula, 3.0)
+    shift = check.solution.unknown_base_shift
+    assert 0 < shift <= UNMODELLED_BASE_MAX_SHIFT
+    assert check.bound_ph == pytest.approx(check.solution.ph + shift)

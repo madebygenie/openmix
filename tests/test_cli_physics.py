@@ -86,3 +86,9 @@ def test_dose_basis_and_json(capsys):
     payload = json.loads(out.split("--- JSON ---", 1)[1])
     assert payload["status"] == "known"
     assert payload["basis"] == "calcium"
+
+
+def test_ph_tolerance_flag(toner, capsys):
+    code, out = _run(["ph", str(toner), "--declared", "2.2", "--tolerance", "0.05"], capsys)
+    assert code == 1
+    assert "0.05 tolerance" in out
