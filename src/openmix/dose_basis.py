@@ -29,6 +29,7 @@ composition and labeling conventions, not absorption or bioavailability.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -57,6 +58,7 @@ class DoseConversion:
     method: str | None = None
     condition: str = ""
     source: str = ""
+    references: tuple[str, ...] = ()
     note: str = ""
     candidates: tuple[DoseConversion, ...] = ()
 
@@ -71,8 +73,7 @@ class DoseConversion:
             if self.condition:
                 lines.append(f"  Condition: {self.condition}")
             lines.append(f"  Source: {self.source}")
-            return "\n".join(lines)
-        if self.status == "ambiguous":
+        elif self.status == "ambiguous":
             lines = [f"{self.form}: ambiguous. Name the form; candidates:"]
             for c in self.candidates:
                 line = f"  {c.form} -> {c.basis}: factor {c.factor:.4f}"
@@ -81,8 +82,10 @@ class DoseConversion:
                 lines.append(line)
             if self.note:
                 lines.append(f"  {self.note}")
-            return "\n".join(lines)
-        return f"{self.form}: unknown. {self.note}".rstrip()
+        else:
+            lines = [f"{self.form}: unknown. {self.note}".rstrip()]
+        lines.extend(f"  {ref}" for ref in self.references)
+        return "\n".join(lines)
 
 
 @dataclass(frozen=True)
@@ -94,13 +97,14 @@ class _Entry:
     method: str
     condition: str
     source: str
+    references: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class _Table:
     entries: dict[str, tuple[_Entry, ...]]
-    ambiguous: dict[str, tuple[tuple[str, ...], str]]
-    no_standard: dict[str, tuple[str, str, str]]
+    ambiguous: dict[str, tuple[tuple[str, ...], str, tuple[str, ...]]]
+    no_standard: dict[str, tuple[str, str, str, tuple[str, ...]]]
 
 
 def convert_dose(form: str, amount: float | None = None, *, basis: str | None = None) -> DoseConversion:
@@ -119,7 +123,7 @@ def convert_dose(form: str, amount: float | None = None, *, basis: str | None = 
     key = _key(form)
 
     if key in table.ambiguous:
-        forms, note = table.ambiguous[key]
+        forms, note, refs = table.ambiguous[key]
         candidates = tuple(
             _known(entry, amount)
             for name in forms
@@ -127,7 +131,7 @@ def convert_dose(form: str, amount: float | None = None, *, basis: str | None = 
             if basis is None or _key(entry.basis) == _key(basis)
         )
         return DoseConversion(form=form, status="ambiguous", amount=amount,
-                              note=note, candidates=candidates)
+                              note=note, references=refs, candidates=candidates)
 
     entries = table.entries.get(key, ())
     if basis is not None:
@@ -142,9 +146,9 @@ def convert_dose(form: str, amount: float | None = None, *, basis: str | None = 
         )
 
     if key in table.no_standard:
-        name, std_basis, reason = table.no_standard[key]
-        return DoseConversion(form=name, status="unknown", basis=std_basis,
-                              amount=amount, note=f"No standard conversion: {reason}")
+        name, std_basis, reason, refs = table.no_standard[key]
+        return DoseConversion(form=name, status="unknown", basis=std_basis, amount=amount,
+                              note=f"No standard conversion: {reason}", references=refs)
     if key in table.entries and basis is not None:
         return DoseConversion(form=form, status="unknown", amount=amount,
                               note=f"No conversion of this form to {basis}.")
@@ -170,6 +174,7 @@ def _known(entry: _Entry, amount: float | None) -> DoseConversion:
         method=entry.method,
         condition=entry.condition,
         source=entry.source,
+        references=entry.references,
     )
 
 
@@ -206,14 +211,25 @@ def _factor(raw: dict) -> tuple[float, str]:
     raise ValueError(f"{raw['form']}: no element, active_formula or convention_factor")
 
 
+def _cited(text: str, references: dict[str, str]) -> tuple[str, ...]:
+    """Full citations for every reference key that appears in ``text``."""
+    return tuple(
+        f"[{key}] {citation}"
+        for key, citation in references.items()
+        if re.search(rf"(?<![\w-]){re.escape(key)}(?![\w-])", text)
+    )
+
+
 @lru_cache(maxsize=1)
 def _load_table() -> _Table:
     with open(DOSE_DATA_PATH, "r", encoding="utf-8") as f:
         raw = yaml.safe_load(f)
+    references: dict[str, str] = raw.get("references", {})
 
     entries: dict[str, list[_Entry]] = {}
     for item in raw["conversions"]:
         factor, method = _factor(item)
+        source = str(item["source"])
         entry = _Entry(
             form=item["form"],
             basis=item["basis"],
@@ -221,18 +237,24 @@ def _load_table() -> _Table:
             formula=item.get("formula"),
             method=method,
             condition=str(item.get("condition", "")),
-            source=str(item["source"]),
+            source=source,
+            references=_cited(source, references),
         )
         for key in {_key(name) for name in (item["form"], *item.get("aliases", []))}:
             entries.setdefault(key, []).append(entry)
 
     ambiguous = {
-        _key(a["name"]): (tuple(a["forms"]), str(a.get("note", "")))
+        _key(a["name"]): (
+            tuple(a["forms"]),
+            str(a.get("note", "")),
+            _cited(str(a.get("note", "")), references),
+        )
         for a in raw.get("ambiguous", [])
     }
-    no_standard: dict[str, tuple[str, str, str]] = {}
+    no_standard: dict[str, tuple[str, str, str, tuple[str, ...]]] = {}
     for n in raw.get("no_standard", []):
+        refs = _cited(n["reason"], references)
         for name in (n["name"], *n.get("aliases", [])):
-            no_standard[_key(name)] = (n["name"], n["basis"], n["reason"])
+            no_standard[_key(name)] = (n["name"], n["basis"], n["reason"], refs)
 
     return _Table({k: tuple(v) for k, v in entries.items()}, ambiguous, no_standard)

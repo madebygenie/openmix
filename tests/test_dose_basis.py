@@ -167,3 +167,15 @@ def test_every_factor_is_a_fraction_or_cited_convention():
         assert factor is not None and factor > 0
         if "convention_factor" not in item or item["convention_factor"] <= 1:
             assert factor <= 1.0, item["form"]
+
+
+def test_every_source_resolves_to_a_full_reference():
+    for item in _raw()["conversions"]:
+        assert convert_dose(item["form"], basis=item["basis"]).references, item["form"]
+
+
+def test_full_reference_is_printed():
+    out = str(convert_dose("dl-alpha-Tocopheryl Acetate"))
+    assert "[IOM00] Institute of Medicine" in out
+    assert "[FCC-ZN] Food Chemicals Codex" in str(convert_dose("Zinc Gluconate"))
+    assert "[ODS-F]" in str(convert_dose("L-Methylfolate"))
