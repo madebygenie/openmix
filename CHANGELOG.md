@@ -60,7 +60,8 @@ states: its pH, and the elemental or vitamin dose its ingredients deliver.
 ### Validation
 
 - NBS/NIST standard buffers (Staples & Bates 1969): within 0.024 pH.
-- McIlvaine citrate-phosphate table (1921): computed pH reads high by 0.03 to
-  0.20 across pH 2.2 to 8.0, never low.
-- Saturated salicylic and benzoic acid (Merck Index): within 0.1.
+- McIlvaine citrate-phosphate table (1921): computed pH reads high on every
+  row, by 0.03 to 0.20, across pH 2.2 to 8.0.
+- Saturated salicylic acid (Merck Index, pH 2.4): 2.44. Saturated benzoic
+  acid (Merck Index, pH 2.8 at 25 C): 2.88, 0.08 high and not explained.
 - Test suite: 197 to 364 tests.

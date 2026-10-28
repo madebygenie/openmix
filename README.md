@@ -169,8 +169,9 @@ Mixture pH (charge balance, Davies activity): 2.33
 | Reference | Result |
 |---|---|
 | NBS/NIST standard buffers: potassium dihydrogen citrate, two phosphates, carbonate ([Staples & Bates 1969](https://doi.org/10.6028/jres.073A.004)) | within 0.024 pH (tolerance 0.05) |
-| McIlvaine citrate-phosphate table, pH 2.2 to 8.0 (McIlvaine 1921) | reads high by 0.03 to 0.20, never low |
-| Saturated salicylic and benzoic acid (Merck Index) | within 0.1 (references given to 0.1) |
+| McIlvaine citrate-phosphate table, pH 2.2 to 8.0 (McIlvaine 1921) | reads high on every row, by 0.03 to 0.20 |
+| Saturated salicylic acid, reference pH 2.4 (Merck Index) | 2.44 |
+| Saturated benzoic acid, reference pH 2.8 at 25 °C (Merck Index) | 2.88, reads 0.08 high (not explained) |
 
 **Limits.** Davies activity is valid to an ionic strength of about 0.5 mol/kg; above it the result is flagged and the verdict uses the higher of the Davies and ideal values. `activity="ideal"` is available and reads 0.17 to 0.35 pH high on the standards. Constants are for 25 °C in pure water; cosolvents are flagged, not corrected. No metal complexation, no cation hydrolysis, no CO2 exchange with air. Doses are read on an active, anhydrous basis. The base guard is a name heuristic and cannot see a base sold under a name with no basic marker in it.
 

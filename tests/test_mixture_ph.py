@@ -70,8 +70,9 @@ def test_davies_reproduces_nbs_standards(label, systems, reference):
 
 @pytest.mark.parametrize("label, systems, reference", NBS_STANDARDS, ids=[s[0] for s in NBS_STANDARDS])
 def test_ideal_reads_above_anionic_standards(label, systems, reference):
-    """Without activity correction the computed pH of an acid/anion buffer is
-    high, never low: the error runs in the direction the upper bound tolerates."""
+    """On these four acid/anion standards the ideal value reads above both the
+    measured and the Davies value. (Davies itself reads slightly low on two of
+    them, by up to 0.007, inside the 0.05 tolerance.)"""
     ideal = equilibrium_ph(systems(), "ideal").ph
     assert ideal > reference
     assert ideal > equilibrium_ph(systems(), "davies").ph
@@ -82,12 +83,12 @@ def test_ideal_reads_above_anionic_standards(label, systems, reference):
 # 183-186 (1921). x mL 0.2 M Na2HPO4 + (20 - x) mL 0.1 M citric acid.
 #
 # A 1921 hydrogen-electrode table at room temperature, given to 0.1 pH, whose
-# ionic strength climbs to 0.58 (past the Davies range). The solver reads high
-# across it, by 0.03 to 0.20, consistent with sodium ion pairing to citrate and
-# phosphate, which Davies does not model. Two assertions: agreement within
-# 0.25 (a regression pin set just above the observed 0.20), and the sign, which
-# is what the reachability check depends on: the computed pH never falls below
-# the measured one by more than the standards tolerance.
+# ionic strength climbs to 0.58 (past the Davies range). On this table the
+# solver reads high on every row, by 0.03 to 0.20, consistent with sodium ion
+# pairing to citrate and phosphate, which Davies does not model. Two assertions:
+# agreement within 0.25 (a regression pin set just above the observed 0.20),
+# and the sign on every row. The sign is a property of this table, not a
+# general one: Davies reads slightly low on two of the NBS standards above.
 # ---------------------------------------------------------------------------
 
 MCILVAINE = [
@@ -109,20 +110,30 @@ def test_mcilvaine_table(table_ph, phosphate_ml):
     ]
     computed = equilibrium_ph(systems, "davies").ph
     assert computed == pytest.approx(table_ph, abs=0.25)
-    assert computed >= table_ph - STANDARDS_TOLERANCE
+    assert computed > table_ph
 
 
 # ---------------------------------------------------------------------------
-# Saturated solutions: pH of saturated salicylic acid 2.4 (Merck Index, 14th
-# ed., 2006, p. 1438) and benzoic acid 2.8 at 25 C (Merck Index, 15th ed.,
-# 2013, p. 192). Tolerance 0.1: the references are given to one decimal.
+# Saturated solutions, against the Merck Index: salicylic acid pH 2.4 (14th
+# ed., 2006, p. 1438, no temperature given) and benzoic acid pH 2.8 at 25 C
+# (15th ed., 2013, p. 192), each given to one decimal, so each stands for an
+# interval 0.05 either side.
+#
+# Computed: salicylic 2.44, inside its interval. Benzoic 2.88, 0.08 above the
+# stated value and 0.03 outside its interval. The gap is not explained; the
+# tests record each computed value against its reference rather than hide the
+# benzoic gap inside a wide tolerance. The README quotes these numbers.
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("acid, reference", [("Salicylic Acid", 2.4), ("Benzoic Acid", 2.8)])
-def test_saturated_solution_ph(acid, reference):
-    result = solve_ph([("Water", 98.0), (acid, 2.0)])
-    assert result.ph == pytest.approx(reference, abs=0.1)
+def test_saturated_salicylic_acid_within_reference_rounding():
+    computed = solve_ph([("Water", 98.0), ("Salicylic Acid", 2.0)]).ph
+    assert 2.35 <= computed <= 2.45
+
+
+def test_saturated_benzoic_acid_reads_above_reference():
+    computed = solve_ph([("Water", 98.0), ("Benzoic Acid", 2.0)]).ph
+    assert computed - 2.8 == pytest.approx(0.08, abs=0.01)
 
 
 def test_dose_above_saturation_does_not_lower_ph():

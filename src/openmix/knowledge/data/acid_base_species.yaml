@@ -26,8 +26,12 @@
 #   1. Where published pKa values disagree, the highest well-sourced value is
 #      used. A higher pKa raises the computed pH for an acid and for a base
 #      alike, so this choice keeps the bound.
-#   2. Where water solubilities disagree, the lowest is used, for the same
-#      reason: less dissolved acid, higher computed pH.
+#   2. Solubility is taken at 25 C, the temperature of the pKa values. Where
+#      attributed 25 C values disagree, the lowest is used, for the same reason
+#      as rule 1: less dissolved acid, higher computed pH. Where no 25 C value
+#      exists, the lowest attributed value at or below 25 C is used, since
+#      these solubilities fall with temperature. Values without a source are
+#      not used.
 #   3. A free acid (dosed fully protonated) enters this file only when its pKa
 #      ladder is verified. Leaving a free acid out can only raise the computed
 #      pH, so an omission is safe; a wrong acid is not. Omitted for that
@@ -96,6 +100,7 @@
   source: CRC84
   solubility_g_per_l: 3.5
   solubility_source: YHJ10 (25 C)
+  note: PubChem also lists 3.4 g/L at 25 C with no source; not used (rule 2).
 
 - name: Citric Acid
   formula: C6H8O7
