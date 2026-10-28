@@ -139,6 +139,35 @@ def test_salt_shares_its_acid_solubility():
     )
 
 
+@pytest.mark.parametrize("acid, salt, base", [
+    ("Salicylic Acid", "Sodium Salicylate", "Sodium Hydroxide"),
+    ("Benzoic Acid", "Sodium Benzoate", "Sodium Hydroxide"),
+    ("Sorbic Acid", "Potassium Sorbate", "Potassium Hydroxide"),
+])
+def test_acid_and_its_salt_share_one_solubility_limit(acid, salt, base):
+    """The same chemistry written as acid + salt or as acid + strong base must
+    solve the same: the pool dissolves to one limit, not one per row."""
+    salt_moles = 0.5 / S[salt.upper()].molar_mass
+    as_salt = [("Water", 97.5), (acid, 2.0), (salt, 0.5)]
+    as_base = [("Water", 97.5),
+               (acid, 2.0 + salt_moles * S[acid.upper()].molar_mass),
+               (base, salt_moles * S[base.upper()].molar_mass)]
+    assert solve_ph(as_salt).ph == pytest.approx(solve_ph(as_base).ph, abs=1e-6)
+
+
+def test_one_acid_on_two_rows_is_one_pool():
+    split = solve_ph([("Water", 97.0), ("Salicylic Acid", 1.5), ("Salicylic Acid", 1.5)])
+    single = solve_ph([("Water", 97.0), ("Salicylic Acid", 3.0)])
+    assert split.ph == pytest.approx(single.ph, abs=1e-6)
+
+
+def test_rows_disagreeing_on_a_shared_ladder_are_rejected():
+    rogue = AcidBaseSpecies(name="Rogue Lactate", formula="C3H5NaO3", pkas=(3.0,),
+                            spectators=(1,), acid_system="Lactic Acid")
+    with pytest.raises(ValueError):
+        equilibrium_ph([(S["LACTIC ACID"], 0.1), (rogue, 0.1)])
+
+
 # ---------------------------------------------------------------------------
 # Analytic limits of the ideal model (exact, so tight tolerances)
 # ---------------------------------------------------------------------------

@@ -173,6 +173,10 @@ class AcidBaseSpecies:
     ``pkas`` is the ladder of the fully protonated form (charge
     ``charge_protonated``), ascending. ``spectators`` are the charges of the
     ions delivered per formula unit that take no part in proton transfer.
+    ``acid_system`` names the acid whose ladder this species carries (a salt
+    names its acid); rows that share one are pooled before solving, so an
+    acid and its salt share one solubility limit. Empty means the species'
+    own name.
     """
 
     name: str
@@ -186,6 +190,7 @@ class AcidBaseSpecies:
     solubility_source: str = ""
     aliases: tuple[str, ...] = ()
     note: str = ""
+    acid_system: str = ""
 
     def __post_init__(self) -> None:
         if list(self.pkas) != sorted(self.pkas):
@@ -222,8 +227,12 @@ class AcidBaseSpecies:
             return None
         acid = replace(self, spectators=(), solubility_g_per_l=None)
         total = self.solubility_g_per_l / molar_mass(self.solubility_formula or self.formula)
-        ph = _solve_fixed_activity([(acid, total)], log_gamma_unit=0.0)
+        ph = _solve_fixed_activity(_pool([(acid, total)]), log_gamma_unit=0.0)
         return total * _state_fractions(acid.pkas, 0, ph, 0.0)[0]
+
+    @property
+    def system_key(self) -> str:
+        return (self.acid_system or self.name).upper().strip()
 
 
 def load_species(path: str | Path | None = None) -> dict[str, AcidBaseSpecies]:
@@ -263,6 +272,7 @@ def _load_species_file(path: Path) -> dict[str, AcidBaseSpecies]:
             solubility_source=str(acid.get("solubility_source", "")),
             aliases=tuple(entry.get("aliases", [])),
             note=str(entry.get("note", "")),
+            acid_system=acid["name"],
         )
         for key in (species.name, *species.aliases):
             table[key.upper().strip()] = species
@@ -299,19 +309,21 @@ def equilibrium_ph(
 ) -> Equilibrium:
     """Solve the charge balance for ``(species, molality)`` pairs.
 
-    Molality is mol per kg of water. Raises ``PHOutOfRange`` when the balance
-    has no root between ``PH_MIN`` and ``PH_MAX``.
+    Molality is mol per kg of water. Rows that share an acid system are pooled
+    first (see ``AcidBaseSpecies.acid_system``). Raises ``PHOutOfRange`` when
+    the balance has no root between ``PH_MIN`` and ``PH_MAX``.
     """
+    pooled = _pool(systems)
     if activity == "ideal":
-        ph = _solve_fixed_activity(systems, 0.0)
-        return Equilibrium(ph, _ionic_strength(systems, ph, 0.0), "ideal")
+        ph = _solve_fixed_activity(pooled, 0.0)
+        return Equilibrium(ph, _ionic_strength(pooled, ph, 0.0), "ideal")
 
     ionic = 0.0
     ph = PH_MIN
     for _ in range(200):
         log_gamma_unit = _davies_log_gamma_unit(ionic)
-        ph = _solve_fixed_activity(systems, log_gamma_unit)
-        updated = _ionic_strength(systems, ph, log_gamma_unit)
+        ph = _solve_fixed_activity(pooled, log_gamma_unit)
+        updated = _ionic_strength(pooled, ph, log_gamma_unit)
         if abs(updated - ionic) < 1e-12 + 1e-9 * updated:
             return Equilibrium(ph, updated, "davies")
         # Half-step damping: the plain fixed point oscillates at high ionic
@@ -346,70 +358,106 @@ def _state_fractions(
     return [w / total for w in weights]
 
 
-def _dissolved_total(species: AcidBaseSpecies, molality: float, fractions: list[float]) -> float:
+@dataclass(frozen=True)
+class _AcidSystem:
+    """One acid's protonation ladder with the molality of every row that
+    carries it, pooled so its solubility limit applies once."""
+
+    pkas: tuple[float, ...]
+    charge_protonated: int
+    intrinsic_solubility: float | None
+    molality: float
+
+
+@dataclass(frozen=True)
+class _Pooled:
+    """The charge-balance inputs: acid systems, plus the fixed charges
+    (spectator ions and strong acids or bases) summed over all rows."""
+
+    systems: tuple[_AcidSystem, ...]
+    fixed_charge: float
+    fixed_charge_squared: float
+
+
+def _pool(rows: Sequence[tuple[AcidBaseSpecies, float]]) -> _Pooled:
+    """Merge rows by acid system. An acid and its salt dissolve into the same
+    pool: capping each at the full solubility would let twice the solubility
+    dissolve and read the pH low."""
+    groups: dict[str, list[tuple[AcidBaseSpecies, float]]] = {}
+    fixed_charge = 0.0
+    fixed_squared = 0.0
+    for species, molality in rows:
+        fixed_charge += molality * sum(species.spectators)
+        fixed_squared += molality * sum(z * z for z in species.spectators)
+        if species.pkas:
+            groups.setdefault(species.system_key, []).append((species, molality))
+        else:
+            fixed_charge += molality * species.charge_protonated
+            fixed_squared += molality * species.charge_protonated ** 2
+
+    systems = []
+    for key, members in groups.items():
+        first = members[0][0]
+        if any(s.pkas != first.pkas or s.charge_protonated != first.charge_protonated
+               for s, _ in members):
+            raise ValueError(f"rows sharing acid system {key!r} disagree on its pKa ladder")
+        caps = {s.intrinsic_solubility for s, _ in members} - {None}
+        if len(caps) > 1:
+            raise ValueError(f"rows sharing acid system {key!r} disagree on its solubility")
+        systems.append(_AcidSystem(
+            pkas=first.pkas,
+            charge_protonated=first.charge_protonated,
+            intrinsic_solubility=caps.pop() if caps else None,
+            molality=sum(m for _, m in members),
+        ))
+    return _Pooled(tuple(systems), fixed_charge, fixed_squared)
+
+
+def _dissolved_total(system: _AcidSystem, fractions: list[float]) -> float:
     """Dissolved molality of the acid system, after any neutral-form solid."""
-    cap = species.intrinsic_solubility
+    cap = system.intrinsic_solubility
     if cap is None:
-        return molality
-    neutral = fractions[species.charge_protonated]
-    if neutral * molality <= cap:
-        return molality
+        return system.molality
+    neutral = fractions[system.charge_protonated]
+    if neutral * system.molality <= cap:
+        return system.molality
     return cap / neutral
 
 
-def _charge_balance(
-    systems: Sequence[tuple[AcidBaseSpecies, float]], ph: float, log_gamma_unit: float,
-) -> float:
+def _charge_balance(pooled: _Pooled, ph: float, log_gamma_unit: float) -> float:
     hydrogen = 10.0 ** (-ph + log_gamma_unit)
     hydroxide = 10.0 ** (ph - PKW_25C + log_gamma_unit)
-    balance = hydrogen - hydroxide
-    for species, molality in systems:
-        balance += molality * sum(species.spectators)
-        if species.pkas:
-            fractions = _state_fractions(
-                species.pkas, species.charge_protonated, ph, log_gamma_unit,
-            )
-            released = sum(j * f for j, f in enumerate(fractions))
-            dissolved = _dissolved_total(species, molality, fractions)
-            balance += dissolved * (species.charge_protonated - released)
-        else:
-            balance += molality * species.charge_protonated
+    balance = hydrogen - hydroxide + pooled.fixed_charge
+    for system in pooled.systems:
+        fractions = _state_fractions(system.pkas, system.charge_protonated, ph, log_gamma_unit)
+        released = sum(j * f for j, f in enumerate(fractions))
+        balance += _dissolved_total(system, fractions) * (system.charge_protonated - released)
     return balance
 
 
-def _solve_fixed_activity(
-    systems: Sequence[tuple[AcidBaseSpecies, float]], log_gamma_unit: float,
-) -> float:
+def _solve_fixed_activity(pooled: _Pooled, log_gamma_unit: float) -> float:
     lo, hi = PH_MIN, PH_MAX
-    if _charge_balance(systems, lo, log_gamma_unit) < 0:
+    if _charge_balance(pooled, lo, log_gamma_unit) < 0:
         raise PHOutOfRange(above=False)
-    if _charge_balance(systems, hi, log_gamma_unit) > 0:
+    if _charge_balance(pooled, hi, log_gamma_unit) > 0:
         raise PHOutOfRange(above=True)
     while hi - lo > 1e-10:
         mid = 0.5 * (lo + hi)
-        if _charge_balance(systems, mid, log_gamma_unit) > 0:
+        if _charge_balance(pooled, mid, log_gamma_unit) > 0:
             lo = mid
         else:
             hi = mid
     return 0.5 * (lo + hi)
 
 
-def _ionic_strength(
-    systems: Sequence[tuple[AcidBaseSpecies, float]], ph: float, log_gamma_unit: float,
-) -> float:
+def _ionic_strength(pooled: _Pooled, ph: float, log_gamma_unit: float) -> float:
     total = 10.0 ** (-ph + log_gamma_unit) + 10.0 ** (ph - PKW_25C + log_gamma_unit)
-    for species, molality in systems:
-        total += molality * sum(z * z for z in species.spectators)
-        if species.pkas:
-            fractions = _state_fractions(
-                species.pkas, species.charge_protonated, ph, log_gamma_unit,
-            )
-            dissolved = _dissolved_total(species, molality, fractions)
-            total += dissolved * sum(
-                f * (species.charge_protonated - j) ** 2 for j, f in enumerate(fractions)
-            )
-        else:
-            total += molality * species.charge_protonated ** 2
+    total += pooled.fixed_charge_squared
+    for system in pooled.systems:
+        fractions = _state_fractions(system.pkas, system.charge_protonated, ph, log_gamma_unit)
+        total += _dissolved_total(system, fractions) * sum(
+            f * (system.charge_protonated - j) ** 2 for j, f in enumerate(fractions)
+        )
     return 0.5 * total
 
 
