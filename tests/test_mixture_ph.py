@@ -33,7 +33,8 @@ def _kh2_citrate() -> AcidBaseSpecies:
 
 # ---------------------------------------------------------------------------
 # NBS/NIST standard buffers: Staples, B. R.; Bates, R. G., J. Res. Natl. Bur.
-# Stand. 73A, 37-41 (1969), Table 1, pH(S) at 25 C, molal compositions.
+# Stand. 73A, 37-41 (1969), pH(S) at 25 C, molal compositions: the phosphates
+# from Table 1, potassium dihydrogen citrate from Table 3, carbonate from Table 4.
 #
 # Tolerance 0.05 pH. The standards carry an assigned uncertainty of 0.005; the
 # CRC pKa values are rounded to 0.01; the rest of the budget is the Davies

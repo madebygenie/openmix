@@ -68,10 +68,19 @@
 #           Proc. Indiana Acad. Sci. 88, 140-148 (1978).
 #   DEAN87  Dean, J. A., Handbook of Organic Chemistry, McGraw-Hill, 1987,
 #           p. 8-50.
-#   MI96    The Merck Index, 12th ed., Merck & Co., 1996, p. 817.
 #   MI06    The Merck Index, 14th ed., Merck & Co., 2006, p. 136.
-#   KO14    Dorko, C. L. et al., "Sorbic Acid", Kirk-Othmer Encyclopedia of
-#           Chemical Technology, Wiley, online 2014.
+#   IUPACDS IUPAC Digitized pKa Dataset, high-confidence set v2.4
+#           (github.com/IUPAC/Dissociation-Constants), which digitises Perrin
+#           and Serjeant & Dempsey with an assessment of each value. Values
+#           it rates "uncertain" are not used. Primary sources:
+#   DG61      Datta, S. P.; Grzybowski, A. K., Biochem. J. 78, 289 (1961)
+#             (rated reliable).
+#   BS40      Batchelder, A. C.; Schmidt, C. L. A., J. Phys. Chem. 44, 893
+#             (1940) (rated approximate).
+#   MW56      Mansfield, G. H.; Whiting, M. C., J. Chem. Soc. 1956, 4761
+#             (rated approximate).
+#   FITCH15 Fitch, C. A. et al., "Arginine: its pKa value revisited",
+#           Protein Sci. 24, 752-761 (2015), 13.8 +/- 0.1.
 #   YD92    Yalkowsky, S. H.; Dannenfelser, R. M., AQUASOL dATAbASE of Aqueous
 #           Solubility, ver. 5, University of Arizona, 1992.
 #   YHJ10   Yalkowsky, S. H.; He, Y.; Jain, P., Handbook of Aqueous Solubility
@@ -132,8 +141,13 @@
 
 - name: Sorbic Acid
   formula: C6H8O2
-  pka: [4.76]
-  source: KO14 (25 C)
+  pka: [4.62]
+  source: MW56 via IUPACDS
+  note: >-
+    MW56 reports 4.51 as a mixed constant at I = 0.1 (NaCl); the Davies
+    correction at that ionic strength (+0.107) gives 4.62 on the thermodynamic
+    scale this solver uses. 4.76 is widely quoted, but no primary source for it
+    could be checked.
   solubility_g_per_l: 1.56
   solubility_source: ECHA (20 C)
 
@@ -292,9 +306,12 @@
 
 - name: Arginine
   formula: C6H14N4O2
-  pka: [2.18, 9.09, 13.2]
+  pka: [1.82, 9.01, 13.8]
   charge_protonated: 2
-  source: MI96
+  source: DG61 (carboxyl) and BS40 (amine) via IUPACDS, 25 C; FITCH15 (guanidinium)
+  note: >-
+    Per rule 1, the higher of the 25 C values IUPACDS does not rate uncertain
+    (DG61: 1.82, 8.99; BS40: 1.81, 9.01).
   aliases: [L-Arginine]
 
 - name: Niacinamide
