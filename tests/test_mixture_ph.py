@@ -577,3 +577,20 @@ def test_bounded_unknown_shift_is_added_to_the_bound():
     shift = check.solution.unknown_base_shift
     assert 0 < shift <= UNMODELLED_BASE_MAX_SHIFT
     assert check.bound_ph == pytest.approx(check.solution.ph + shift)
+
+
+def test_pka_tables_agree_where_they_overlap():
+    """knowledge/pka.py (Henderson-Hasselbalch observations) and the solver
+    read separate tables; a shared ingredient must carry one ladder."""
+    from openmix.knowledge.pka import load_pka_data
+
+    shared = [(name, entry) for name, entry in load_pka_data().items() if name in S]
+    assert shared
+    for name, entry in shared:
+        assert tuple(entry.pka) == S[name].pkas, name
+
+
+def test_rule_one_keeps_the_higher_published_pka():
+    """Lower published alternatives are recorded in the notes, not used."""
+    assert S["SORBIC ACID"].pkas == (4.76,)
+    assert S["ARGININE"].pkas == (2.17, 9.04, 13.8)

@@ -69,10 +69,17 @@
 #   DEAN87  Dean, J. A., Handbook of Organic Chemistry, McGraw-Hill, 1987,
 #           p. 8-50.
 #   MI06    The Merck Index, 14th ed., Merck & Co., 2006, p. 136.
+#   PC643460 PubChem, sorbic acid (CID 643460), Dissociation Constants: 4.76
+#           at 25 C, citing Dorko, C. L. et al., "Sorbic Acid", Kirk-Othmer
+#           Encyclopedia of Chemical Technology, Wiley, online 2014. The
+#           PubChem page was opened; the Kirk-Othmer article was not.
+#   AATAB   "The Proteinogenic Amino Acids", websites.nku.edu/~russellk/
+#           courses/che311/aminoacids.htm (opened 28 Oct 2026): arginine 2.17,
+#           9.04. The page names no primary source and none was opened.
 #   IUPACDS IUPAC Digitized pKa Dataset, high-confidence set v2.4
 #           (github.com/IUPAC/Dissociation-Constants), which digitises Perrin
-#           and Serjeant & Dempsey with an assessment of each value. Values
-#           it rates "uncertain" are not used. Primary sources:
+#           and Serjeant & Dempsey with an assessment of each value. Cited in
+#           notes for published alternatives. Primary sources:
 #   DG61      Datta, S. P.; Grzybowski, A. K., Biochem. J. 78, 289 (1961)
 #             (rated reliable).
 #   BS40      Batchelder, A. C.; Schmidt, C. L. A., J. Phys. Chem. 44, 893
@@ -141,13 +148,13 @@
 
 - name: Sorbic Acid
   formula: C6H8O2
-  pka: [4.62]
-  source: MW56 via IUPACDS
+  pka: [4.76]
+  source: PC643460 (25 C)
   note: >-
-    MW56 reports 4.51 as a mixed constant at I = 0.1 (NaCl); the Davies
-    correction at that ionic strength (+0.107) gives 4.62 on the thermodynamic
-    scale this solver uses. 4.76 is widely quoted, but no primary source for it
-    could be checked.
+    Published alternative not used: MW56 via IUPACDS, 4.51 as a mixed constant
+    at I = 0.1 (NaCl), 4.62 after the Davies correction (+0.107). Rule 1 keeps
+    the higher value, although its primary source was not opened: a lower pKa
+    would read the computed pH low.
   solubility_g_per_l: 1.56
   solubility_source: ECHA (20 C)
 
@@ -306,12 +313,14 @@
 
 - name: Arginine
   formula: C6H14N4O2
-  pka: [1.82, 9.01, 13.8]
+  pka: [2.17, 9.04, 13.8]
   charge_protonated: 2
-  source: DG61 (carboxyl) and BS40 (amine) via IUPACDS, 25 C; FITCH15 (guanidinium)
+  source: AATAB (carboxyl, amine); FITCH15 (guanidinium)
   note: >-
-    Per rule 1, the higher of the 25 C values IUPACDS does not rate uncertain
-    (DG61: 1.82, 8.99; BS40: 1.81, 9.01).
+    Published alternatives not used: at 25 C, DG61 1.82 and 8.99 and BS40 1.81
+    and 9.01, via IUPACDS. Rule 1 keeps the higher values, although their
+    primary source was not opened: lower pKa values would read the computed pH
+    low.
   aliases: [L-Arginine]
 
 - name: Niacinamide

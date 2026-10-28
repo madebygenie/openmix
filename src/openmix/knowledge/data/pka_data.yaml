@@ -6,6 +6,10 @@
 #
 # The observation engine uses Henderson-Hasselbalch to compute
 # ionization at the formula's target pH and flags discrepancies.
+#
+# An ingredient that also appears in acid_base_species.yaml (the mixture pH
+# solver's table) carries the same pKa values and pKa source here; a test
+# keeps the two in step.
 
 # ============================================================
 # Skincare / Cosmetic Actives
@@ -24,7 +28,7 @@
   source: "CRC Handbook of Chemistry and Physics"
 
 - name: Salicylic Acid
-  pka: [2.97]
+  pka: [2.98, 13.6]
   type: acid
   optimal_ph_min: 2.0
   optimal_ph_max: 4.0
@@ -33,7 +37,7 @@
     Above pH 4, predominantly ionized (salicylate form). Reduced skin
     penetration since non-ionized form crosses lipid barriers. FDA
     recommends pH 3-4 for OTC acne products
-  source: "Bjerrum 1958; FDA OTC Monograph"
+  source: "pKa: CRC Handbook of Chemistry and Physics, 86th ed. (2005), p. 8-47 (20 C). Range: Bjerrum 1958; FDA OTC Monograph"
 
 - name: Glycolic Acid
   pka: [3.83]
@@ -149,7 +153,7 @@
 # ============================================================
 
 - name: Benzoic Acid
-  pka: [4.20]
+  pka: [4.204]
   type: acid
   optimal_ph_min: 2.5
   optimal_ph_max: 4.5
@@ -158,10 +162,10 @@
     Antimicrobial activity requires non-ionized form. Above pH 4.5,
     mostly ionized (benzoate). Efficacy drops sharply above pH 5.
     At pH 6, only ~2% in active non-ionized form
-  source: "Chipley 2005, Antimicrobials in Food"
+  source: "pKa: CRC Handbook of Chemistry and Physics, 84th ed. (2004). Range: Chipley 2005, Antimicrobials in Food"
 
 - name: Sodium Benzoate
-  pka: [4.20]
+  pka: [4.204]
   type: acid
   optimal_ph_min: 2.5
   optimal_ph_max: 4.5
@@ -169,7 +173,7 @@
   concern_above: >
     Preservative efficacy requires conversion to non-ionized benzoic acid.
     Above pH 4.5, insufficient free acid for antimicrobial activity
-  source: "Chipley 2005, Antimicrobials in Food"
+  source: "pKa: CRC Handbook of Chemistry and Physics, 84th ed. (2004). Range: Chipley 2005, Antimicrobials in Food"
 
 - name: Sorbic Acid
   pka: [4.76]
@@ -181,7 +185,7 @@
     Non-ionized form is the active antimicrobial. Above pH 5.5,
     mostly ionized (sorbate). Preservative efficacy decreases.
     At pH 6.5, less than 2% in active form
-  source: "Sofos & Busta 1981, J Food Protection"
+  source: "pKa: PubChem CID 643460 (citing Dorko et al., Kirk-Othmer, 2014). Range: Sofos & Busta 1981, J Food Protection"
 
 - name: Potassium Sorbate
   pka: [4.76]
@@ -192,7 +196,7 @@
   concern_above: >
     Same mechanism as sorbic acid. Must convert to non-ionized form
     at low pH to be effective. Ineffective above pH 6
-  source: "Sofos & Busta 1981, J Food Protection"
+  source: "pKa: PubChem CID 643460 (citing Dorko et al., Kirk-Othmer, 2014). Range: Sofos & Busta 1981, J Food Protection"
 
 - name: Dehydroacetic Acid
   pka: [5.27]
@@ -219,13 +223,13 @@
   source: "CRC Handbook"
 
 - name: Phosphoric Acid
-  pka: [2.15, 7.20, 12.35]
+  pka: [2.16, 7.21, 12.32]
   type: acid
   optimal_ph_min: 1.5
   optimal_ph_max: 8.0
   concern_below: null
   concern_above: null
-  source: "CRC Handbook"
+  source: "CRC Handbook of Chemistry and Physics, 84th ed. (2004)"
 
 - name: Tartaric Acid
   pka: [2.89, 4.40]
@@ -246,13 +250,13 @@
   source: "CRC Handbook"
 
 - name: Acetic Acid
-  pka: [4.76]
+  pka: [4.756]
   type: acid
   optimal_ph_min: 2.5
   optimal_ph_max: 5.5
   concern_below: null
   concern_above: null
-  source: "CRC Handbook"
+  source: "CRC Handbook of Chemistry and Physics, 84th ed. (2004)"
 
 # ============================================================
 # Supplements
