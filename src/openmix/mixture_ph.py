@@ -1,0 +1,782 @@
+"""
+Mixture pH by charge balance.
+
+Solves the pH of the water phase of a mixture from the acids, their salts and
+the bases it contains at stated mass fractions, and says whether a declared
+pH is one the composition can actually reach.
+
+    from openmix.mixture_ph import solve_ph, check_declared_ph
+
+    solve_ph([("Water", 89.0), ("Citric Acid", 1.0), ("Sodium Citrate", 10.0)])
+    check_declared_ph(formula)       # uses formula.target_ph
+
+WHY
+
+A target pH written on a formula is a claim. Whether the composition can
+reach it is a property of its acid-base ledger, and the two are often
+inconsistent: an acid active is dosed, a pH is declared, and the base that
+would produce that pH is never added. This module computes the pH the
+ledger produces, so the claim can be checked.
+
+HOW IT STAYS HONEST
+
+The solver balances charge over the species it recognises. Its usefulness
+rests on an asymmetry:
+
+  * An acid it fails to recognise can only make the true pH LOWER than the
+    computed one. So the acid ledger may be incomplete.
+  * A base it fails to recognise could make the true pH HIGHER. So the base
+    ledger must be closed: any water-phase ingredient whose name marks it as
+    a plausible base (a sodium or potassium salt, an amine, a hydroxide, an
+    anionic gum) and that is not modelled blocks the solve, unless even the
+    most base-dense plausible substance at that dose could not move the pH
+    by more than the solver's demonstrated accuracy.
+
+With the base ledger closed, the computed pH is an upper bound. "The
+declared pH is unreachably high" is then a finding that survives an
+incomplete ingredient list; "the declared pH is lower than computed" is not
+a contradiction, because acid can always be added.
+
+The data file applies the same rule to its own constants: where sources
+disagree it takes the higher pKa and the lower solubility, both of which
+can only raise the computed pH (see knowledge/data/acid_base_species.yaml).
+
+PHYSICS
+
+Concentrations are molalities: moles per kg of the water rows. For each
+species with fully protonated charge z0, spectator ions s_k and mean number
+of protons released n(pH), electroneutrality reads
+
+    [H+] - [OH-] + sum_i m_i (z0_i + sum_k s_ik - n_i(pH)) = 0
+
+which falls monotonically with pH and is solved by bisection. Activity
+coefficients follow the Davies equation, iterated to self-consistent ionic
+strength; pass ``activity="ideal"`` for unit activities. pH is reported on
+the activity scale, -log10 a(H+), which is what a glass electrode reads.
+
+An acid with a cited water solubility dissolves only up to its intrinsic
+solubility (the neutral form); the rest is solid and holds no charge.
+
+LIMITS (stated, not hidden)
+
+  * Davies activity is valid to an ionic strength of about 0.5 mol/kg. Above
+    that the result carries a warning, and the reachability verdict uses the
+    higher of the ideal and Davies values.
+  * Constants are for 25 C in pure water. Organic cosolvents (glycols,
+    glycerin, ethanol) raise the pKa of carboxylic acids, so with cosolvent
+    present the true pH may sit above the computed one; the result says so.
+  * No metal complexation (citrate or phosphate with Ca2+, Mg2+, Zn2+), no
+    cation hydrolysis, no CO2 exchange with air, no partition into an oil
+    phase beyond skipping acids labelled as oil phase.
+  * Doses are read on an active, anhydrous basis (see the data file).
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from functools import cached_property, lru_cache
+from pathlib import Path
+from typing import Literal, Union
+
+import yaml
+
+from openmix.knowledge.atomic_weights import molar_mass
+from openmix.schema import Formula, Ingredient
+
+SPECIES_DATA_PATH = Path(__file__).parent / "knowledge" / "data" / "acid_base_species.yaml"
+
+ActivityModel = Literal["davies", "ideal"]
+SolveFailure = Literal["no_water", "no_modelled_species", "unmodelled_base", "out_of_range"]
+Verdict = Literal["consistent", "unreachable", "needs_acid", "unsolved"]
+IngredientLike = Union[Ingredient, Mapping, Sequence]
+
+# pKw of water at 25 C and 0.1 MPa: Bandura, A. V.; Lvov, S. N., J. Phys. Chem.
+# Ref. Data 35, 15-30 (2006).
+PKW_25C = 13.995
+
+# Debye-Hueckel A for water at 25 C, log10 basis, (mol/kg)^-1/2: Robinson, R. A.;
+# Stokes, R. H., Electrolyte Solutions, 2nd ed., Butterworths, 1959.
+DAVIES_A = 0.509
+# Davies, C. W., Ion Association, Butterworths, 1962: log g = -A z^2 (sqrt(I) /
+# (1 + sqrt(I)) - 0.3 I). Stumm, W.; Morgan, J. J., Aquatic Chemistry, 3rd ed.,
+# Wiley, 1996, Table 3.3, gives its range of use as I below about 0.5 M.
+DAVIES_LINEAR_TERM = 0.3
+DAVIES_MAX_IONIC_STRENGTH = 0.5
+
+# The conventional pH scale of dilute aqueous solution. A charge balance with
+# no root inside it describes a system the molality model does not cover.
+PH_MIN = 0.0
+PH_MAX = 14.0
+
+# Base equivalents per gram of the most base-dense Bronsted base in formulating
+# use: ammonia, NH3, one equivalent per 17.031 g/mol (CIAAW atomic weights).
+# An unmodelled ingredient is assumed to deliver at most this much base.
+MAX_BASE_EQUIVALENTS_PER_G = 1.0 / molar_mass("NH3")
+
+# The largest pH shift an unmodelled base may be shown to cause and still be
+# ignored. Equal to the tolerance at which the solver reproduces the NBS/NIST
+# standard buffers (tests/test_mixture_ph.py), so a bounded unknown cannot
+# change a result by more than the solver's own demonstrated error.
+UNMODELLED_BASE_MAX_SHIFT = 0.05
+
+# Policy default for check_declared_ph, not a measured error. It is ten times
+# the standard-buffer agreement, to absorb what the model does not represent:
+# activity above I = 0.5, cosolvents, temperature and hydrate basis. Callers
+# with better knowledge of their system should pass their own.
+DEFAULT_REACHABILITY_TOLERANCE = 0.5
+
+WATER_NAMES = frozenset({
+    "WATER", "AQUA", "AQUA (WATER)", "WATER (AQUA)", "PURIFIED WATER",
+    "DEIONIZED WATER", "DISTILLED WATER",
+})
+
+COSOLVENT_NAMES = frozenset({
+    "ALCOHOL", "ALCOHOL DENAT.", "ETHANOL", "GLYCERIN", "GLYCEROL",
+    "PROPANEDIOL", "PROPYLENE GLYCOL", "BUTYLENE GLYCOL", "PENTYLENE GLYCOL",
+    "DIPROPYLENE GLYCOL", "HEXYLENE GLYCOL", "METHYLPROPANEDIOL",
+})
+
+# Names that mark an ingredient as a plausible base: cations of salts (a salt
+# of a weak acid is a base), hydroxides and oxides, basic anions, nitrogen
+# bases, zwitterions whose carboxylate takes up protons in acid (amino acids,
+# betaine), and anionic polysaccharides and proteins (carboxylate salts). This
+# is deliberately over-broad: a false match costs an answer, a missed base
+# costs a wrong one. It is still a name heuristic and cannot see a base sold
+# under a name that carries none of these words.
+_PLAUSIBLE_BASE = re.compile(
+    r"\b(SODIUM|POTASSIUM|LITHIUM|AMMONIUM|CALCIUM|MAGNESIUM|ZINC|ALUMINUM|"
+    r"ALUMINIUM|FERROUS|FERRIC|IRON|COPPER|CUPRIC|MANGANESE|"
+    r"(DI|TRI|TETRA|PENTA|HEXA)(SODIUM|POTASSIUM))\b"
+    r"|HYDROXIDE|\bOXIDE\b|CARBONATE|PHOSPHATE|BORATE|BORAX|SILICATE"
+    r"|AMINE\b|AMINO|AMMONIA|TROMETHAMINE|ETHANOLAMINE|NIACINAMIDE|NICOTINAMIDE"
+    r"|ARGININE|LYSINE|HISTIDINE|ORNITHINE|CITRULLINE|ALANINE|SERINE|PROLINE|THREONINE"
+    r"|LEUCINE|VALINE|CYSTEINE|GLUTAMINE|ASPARAGINE|GLUTAMIC|ASPARTIC|\bGLYCINE\b(?!\s+SOJA)"
+    r"|BETAINE|CARNITINE|CREATINE|CHITOSAN|PROTEIN|PEPTIDE"
+    r"|XANTHAN|CELLULOSE GUM|\bALGIN\b|CARRAGEENAN|GELLAN|HYALURON"
+)
+
+_OIL_PHASE = re.compile(r"oil", re.IGNORECASE)
+
+
+# ============================================================================
+# Species
+# ============================================================================
+
+
+@dataclass(frozen=True)
+class AcidBaseSpecies:
+    """One raw material's acid-base behaviour, as dosed.
+
+    ``pkas`` is the ladder of the fully protonated form (charge
+    ``charge_protonated``), ascending. ``spectators`` are the charges of the
+    ions delivered per formula unit that take no part in proton transfer.
+    """
+
+    name: str
+    formula: str
+    pkas: tuple[float, ...] = ()
+    charge_protonated: int = 0
+    spectators: tuple[int, ...] = ()
+    solubility_g_per_l: float | None = None
+    solubility_formula: str = ""
+    source: str = ""
+    solubility_source: str = ""
+    aliases: tuple[str, ...] = ()
+    note: str = ""
+
+    def __post_init__(self) -> None:
+        if list(self.pkas) != sorted(self.pkas):
+            raise ValueError(f"{self.name}: pKa ladder must be ascending")
+        if self.solubility_g_per_l is not None:
+            if self.solubility_g_per_l <= 0:
+                raise ValueError(f"{self.name}: solubility must be positive")
+            if self.charge_protonated != 0 or not self.pkas:
+                raise ValueError(f"{self.name}: solubility applies to a neutral weak acid")
+
+    @cached_property
+    def molar_mass(self) -> float:
+        """g/mol from the formula and CIAAW atomic weights."""
+        return molar_mass(self.formula)
+
+    @property
+    def base_equivalents(self) -> int:
+        """Protons the species can take up as dosed, relative to its fully
+        protonated form. Positive for a base, zero or negative for an acid
+        (negative counts strong-acid protons, as in HCl or H2SO4)."""
+        return self.charge_protonated + sum(self.spectators)
+
+    @cached_property
+    def intrinsic_solubility(self) -> float | None:
+        """Molality of the dissolved neutral acid at saturation, or None.
+
+        The measured water solubility includes the share that ionised in the
+        saturated solution; the neutral share is what limits dissolution.
+        Taking it, rather than the larger total, keeps the computed pH high.
+        ``solubility_formula`` names the acid the solubility was measured on,
+        so a salt converts g/L against its acid's molar mass.
+        """
+        if self.solubility_g_per_l is None:
+            return None
+        acid = replace(self, spectators=(), solubility_g_per_l=None)
+        total = self.solubility_g_per_l / molar_mass(self.solubility_formula or self.formula)
+        ph = _solve_fixed_activity([(acid, total)], log_gamma_unit=0.0)
+        return total * _state_fractions(acid.pkas, 0, ph, 0.0)[0]
+
+
+def load_species(path: str | Path | None = None) -> dict[str, AcidBaseSpecies]:
+    """Load the species table, keyed by upper-case name and alias."""
+    if path is None:
+        return dict(_load_default_species())
+    return _load_species_file(Path(path))
+
+
+@lru_cache(maxsize=1)
+def _load_default_species() -> tuple[tuple[str, AcidBaseSpecies], ...]:
+    return tuple(_load_species_file(SPECIES_DATA_PATH).items())
+
+
+def _load_species_file(path: Path) -> dict[str, AcidBaseSpecies]:
+    with open(path, "r", encoding="utf-8") as f:
+        raw = yaml.safe_load(f) or []
+
+    by_name: dict[str, dict] = {}
+    for entry in raw:
+        by_name[entry["name"].upper().strip()] = entry
+
+    table: dict[str, AcidBaseSpecies] = {}
+    for entry in raw:
+        acid_ref = entry.get("acid")
+        acid = by_name[acid_ref.upper().strip()] if acid_ref else entry
+        solubility = acid.get("solubility_g_per_l")
+        species = AcidBaseSpecies(
+            name=entry["name"],
+            formula=entry["formula"],
+            pkas=tuple(float(p) for p in acid.get("pka", [])),
+            charge_protonated=int(acid.get("charge_protonated", 0)),
+            spectators=tuple(int(s) for s in entry.get("spectators", [])),
+            solubility_g_per_l=float(solubility) if solubility is not None else None,
+            solubility_formula=acid["formula"] if solubility is not None else "",
+            source=str(acid.get("source", "")),
+            solubility_source=str(acid.get("solubility_source", "")),
+            aliases=tuple(entry.get("aliases", [])),
+            note=str(entry.get("note", "")),
+        )
+        for key in (species.name, *species.aliases):
+            table[key.upper().strip()] = species
+    return table
+
+
+# ============================================================================
+# Equilibrium core (molalities in, pH out)
+# ============================================================================
+
+
+@dataclass(frozen=True)
+class Equilibrium:
+    """Solution of the charge balance for species at given molalities."""
+
+    ph: float
+    ionic_strength: float
+    activity: ActivityModel
+    converged: bool = True
+
+
+class PHOutOfRange(ValueError):
+    """The charge balance has no root on the modelled pH scale."""
+
+    def __init__(self, above: bool) -> None:
+        side = f"above {PH_MAX:g}" if above else f"below {PH_MIN:g}"
+        super().__init__(f"charge balance root lies {side}")
+        self.above = above
+
+
+def equilibrium_ph(
+    systems: Sequence[tuple[AcidBaseSpecies, float]],
+    activity: ActivityModel = "davies",
+) -> Equilibrium:
+    """Solve the charge balance for ``(species, molality)`` pairs.
+
+    Molality is mol per kg of water. Raises ``PHOutOfRange`` when the balance
+    has no root between ``PH_MIN`` and ``PH_MAX``.
+    """
+    if activity == "ideal":
+        ph = _solve_fixed_activity(systems, 0.0)
+        return Equilibrium(ph, _ionic_strength(systems, ph, 0.0), "ideal")
+
+    ionic = 0.0
+    ph = PH_MIN
+    for _ in range(200):
+        log_gamma_unit = _davies_log_gamma_unit(ionic)
+        ph = _solve_fixed_activity(systems, log_gamma_unit)
+        updated = _ionic_strength(systems, ph, log_gamma_unit)
+        if abs(updated - ionic) < 1e-12 + 1e-9 * updated:
+            return Equilibrium(ph, updated, "davies")
+        # Half-step damping: the plain fixed point oscillates at high ionic
+        # strength, where the Davies linear term turns the coefficient over.
+        ionic = 0.5 * (ionic + updated)
+    return Equilibrium(ph, ionic, "davies", converged=False)
+
+
+def _davies_log_gamma_unit(ionic_strength: float) -> float:
+    """-log10 of the activity coefficient of a singly charged ion."""
+    root = math.sqrt(ionic_strength)
+    return DAVIES_A * (root / (1.0 + root) - DAVIES_LINEAR_TERM * ionic_strength)
+
+
+def _state_fractions(
+    pkas: Sequence[float], charge_protonated: int, ph: float, log_gamma_unit: float,
+) -> list[float]:
+    """Fraction of a polyprotic system in each protonation state.
+
+    State j has released j protons and carries charge z0 - j. On the activity
+    pH scale the step j constant becomes pKa_j + A' (2q - 1), with q the charge
+    of the protonated side of the step and A' the singly charged -log gamma.
+    """
+    logs = [0.0]
+    for j, pka in enumerate(pkas, start=1):
+        q = charge_protonated - (j - 1)
+        conditional_pka = pka + log_gamma_unit * (2 * q - 1)
+        logs.append(logs[-1] + ph - conditional_pka)
+    top = max(logs)
+    weights = [10.0 ** (v - top) for v in logs]
+    total = sum(weights)
+    return [w / total for w in weights]
+
+
+def _dissolved_total(species: AcidBaseSpecies, molality: float, fractions: list[float]) -> float:
+    """Dissolved molality of the acid system, after any neutral-form solid."""
+    cap = species.intrinsic_solubility
+    if cap is None:
+        return molality
+    neutral = fractions[species.charge_protonated]
+    if neutral * molality <= cap:
+        return molality
+    return cap / neutral
+
+
+def _charge_balance(
+    systems: Sequence[tuple[AcidBaseSpecies, float]], ph: float, log_gamma_unit: float,
+) -> float:
+    hydrogen = 10.0 ** (-ph + log_gamma_unit)
+    hydroxide = 10.0 ** (ph - PKW_25C + log_gamma_unit)
+    balance = hydrogen - hydroxide
+    for species, molality in systems:
+        balance += molality * sum(species.spectators)
+        if species.pkas:
+            fractions = _state_fractions(
+                species.pkas, species.charge_protonated, ph, log_gamma_unit,
+            )
+            released = sum(j * f for j, f in enumerate(fractions))
+            dissolved = _dissolved_total(species, molality, fractions)
+            balance += dissolved * (species.charge_protonated - released)
+        else:
+            balance += molality * species.charge_protonated
+    return balance
+
+
+def _solve_fixed_activity(
+    systems: Sequence[tuple[AcidBaseSpecies, float]], log_gamma_unit: float,
+) -> float:
+    lo, hi = PH_MIN, PH_MAX
+    if _charge_balance(systems, lo, log_gamma_unit) < 0:
+        raise PHOutOfRange(above=False)
+    if _charge_balance(systems, hi, log_gamma_unit) > 0:
+        raise PHOutOfRange(above=True)
+    while hi - lo > 1e-10:
+        mid = 0.5 * (lo + hi)
+        if _charge_balance(systems, mid, log_gamma_unit) > 0:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def _ionic_strength(
+    systems: Sequence[tuple[AcidBaseSpecies, float]], ph: float, log_gamma_unit: float,
+) -> float:
+    total = 10.0 ** (-ph + log_gamma_unit) + 10.0 ** (ph - PKW_25C + log_gamma_unit)
+    for species, molality in systems:
+        total += molality * sum(z * z for z in species.spectators)
+        if species.pkas:
+            fractions = _state_fractions(
+                species.pkas, species.charge_protonated, ph, log_gamma_unit,
+            )
+            dissolved = _dissolved_total(species, molality, fractions)
+            total += dissolved * sum(
+                f * (species.charge_protonated - j) ** 2 for j, f in enumerate(fractions)
+            )
+        else:
+            total += molality * species.charge_protonated ** 2
+    return 0.5 * total
+
+
+# ============================================================================
+# Ledger: mass fractions in, species and refusals out
+# ============================================================================
+
+_WORST_CASE_BASE = AcidBaseSpecies(name="worst-case unmodelled base", formula="NaOH", spectators=(1,))
+
+
+@dataclass
+class _Ledger:
+    water_pct: float
+    entries: list[tuple[AcidBaseSpecies, float]] = field(default_factory=list)
+    unknown_bases: list[Ingredient] = field(default_factory=list)
+    cosolvents: list[Ingredient] = field(default_factory=list)
+    assumed_inert: list[str] = field(default_factory=list)
+    oil_phase_acids: list[str] = field(default_factory=list)
+
+    def systems(self, extra_water_pct: float = 0.0) -> list[tuple[AcidBaseSpecies, float]]:
+        water_kg = (self.water_pct + extra_water_pct) / 1000.0
+        return [(sp, pct / sp.molar_mass / water_kg) for sp, pct in self.entries]
+
+
+def _as_ingredients(ingredients: Formula | Iterable[IngredientLike]) -> list[Ingredient]:
+    if isinstance(ingredients, Formula):
+        return list(ingredients.ingredients)
+    return list(Formula(ingredients=list(ingredients)).ingredients)
+
+
+def _build_ledger(
+    ingredients: list[Ingredient],
+    registry: Mapping[str, AcidBaseSpecies],
+    assume_inert: Iterable[str],
+) -> _Ledger:
+    inert = {n.upper().strip() for n in assume_inert}
+    ledger = _Ledger(
+        water_pct=sum(i.percentage for i in ingredients if _key(i) in WATER_NAMES),
+    )
+    for ing in ingredients:
+        key = _key(ing)
+        if key in WATER_NAMES or ing.percentage == 0:
+            continue
+        species = registry.get(key)
+        if species is not None:
+            # An acid held in the oil phase does not titrate the water; skipping
+            # it can only raise the computed pH. A base is counted wherever it
+            # is listed, because skipping one could lower it.
+            if species.base_equivalents <= 0 and ing.phase and _OIL_PHASE.search(ing.phase):
+                ledger.oil_phase_acids.append(ing.inci_name)
+                continue
+            ledger.entries.append((species, ing.percentage))
+            continue
+        if key in inert:
+            ledger.assumed_inert.append(ing.inci_name)
+            continue
+        if key in COSOLVENT_NAMES:
+            ledger.cosolvents.append(ing)
+        elif _PLAUSIBLE_BASE.search(key):
+            ledger.unknown_bases.append(ing)
+    return ledger
+
+
+def _key(ing: Ingredient) -> str:
+    return ing.inci_name.upper().strip()
+
+
+# ============================================================================
+# Public API
+# ============================================================================
+
+
+@dataclass(frozen=True)
+class PHSolution:
+    """The pH a composition's acid-base ledger produces, or why there is none.
+
+    When ``solved`` is False, ``ph`` is None and ``reason`` says why. Treat that
+    as "nothing can be said", never as "no problem".
+    """
+
+    solved: bool
+    ph: float | None = None
+    reason: SolveFailure | None = None
+    blocked_by: tuple[str, ...] = ()
+    species: tuple[str, ...] = ()
+    ionic_strength: float | None = None
+    activity: ActivityModel = "davies"
+    bounded_unknowns: tuple[str, ...] = ()
+    assumed_inert: tuple[str, ...] = ()
+    warnings: tuple[str, ...] = ()
+
+    def __str__(self) -> str:
+        if not self.solved:
+            lines = [f"Mixture pH: not solved ({_FAILURE_TEXT[self.reason or 'out_of_range']})"]
+            if self.blocked_by:
+                lines.append(f"  Blocked by: {', '.join(self.blocked_by)}")
+            if self.reason == "unmodelled_base":
+                lines.append(
+                    "  An unmodelled base could raise the pH, so no bound can be given. "
+                    "Add the species, or pass it in assume_inert if you know it is not a base."
+                )
+            return "\n".join(lines)
+
+        model = "Davies" if self.activity == "davies" else "ideal"
+        lines = [
+            f"Mixture pH (charge balance, {model} activity): {self.ph:.2f}",
+            f"  Ionic strength: {self.ionic_strength:.3f} mol/kg",
+            f"  Species: {', '.join(self.species)}",
+        ]
+        if self.bounded_unknowns:
+            lines.append(
+                f"  Unmodelled, shown unable to move the pH by more than "
+                f"{UNMODELLED_BASE_MAX_SHIFT}: {', '.join(self.bounded_unknowns)}"
+            )
+        if self.assumed_inert:
+            lines.append(f"  Assumed inert by the caller: {', '.join(self.assumed_inert)}")
+        for warning in self.warnings:
+            lines.append(f"  Warning: {warning}")
+        return "\n".join(lines)
+
+
+_FAILURE_TEXT: dict[str, str] = {
+    "no_water": "no water phase",
+    "no_modelled_species": "no modelled acid, base or salt",
+    "unmodelled_base": "unmodelled base in the water phase",
+    "out_of_range": f"charge balance has no root between pH {PH_MIN:g} and {PH_MAX:g}",
+}
+
+
+def solve_ph(
+    ingredients: Formula | Iterable[IngredientLike],
+    *,
+    activity: ActivityModel = "davies",
+    assume_inert: Iterable[str] = (),
+    species: Mapping[str, AcidBaseSpecies] | None = None,
+) -> PHSolution:
+    """Solve the pH of a mixture's water phase by charge balance.
+
+    Args:
+        ingredients: a ``Formula``, or ingredients as ``(name, percent)``
+            tuples, ``Ingredient`` objects or dicts. Percentages are w/w of
+            the whole mixture on an active, anhydrous basis.
+        activity: "davies" (default) or "ideal".
+        assume_inert: names the caller vouches are not bases. They are
+            reported back in ``assumed_inert``.
+        species: a custom species table (see ``load_species``).
+
+    Returns a ``PHSolution``. It refuses, rather than guesses, when the base
+    ledger is not closed.
+    """
+    registry = species if species is not None else load_species()
+    ledger = _build_ledger(_as_ingredients(ingredients), registry, assume_inert)
+    return _solve_ledger(ledger, activity)
+
+
+def _solve_ledger(ledger: _Ledger, activity: ActivityModel) -> PHSolution:
+    if ledger.water_pct <= 0:
+        return PHSolution(solved=False, reason="no_water", activity=activity)
+    if not ledger.entries:
+        reason: SolveFailure = "unmodelled_base" if ledger.unknown_bases else "no_modelled_species"
+        return PHSolution(
+            solved=False,
+            reason=reason,
+            blocked_by=tuple(i.inci_name for i in ledger.unknown_bases),
+            activity=activity,
+        )
+
+    systems = ledger.systems()
+    try:
+        eq = equilibrium_ph(systems, activity)
+    except ValueError:
+        return PHSolution(solved=False, reason="out_of_range", activity=activity)
+
+    bounded: tuple[str, ...] = ()
+    if ledger.unknown_bases:
+        if not _unknown_bases_are_bounded(ledger, systems, eq, activity):
+            return PHSolution(
+                solved=False,
+                reason="unmodelled_base",
+                blocked_by=tuple(i.inci_name for i in ledger.unknown_bases),
+                activity=activity,
+            )
+        bounded = tuple(i.inci_name for i in ledger.unknown_bases)
+
+    seen: dict[str, None] = {}
+    for sp, _ in ledger.entries:
+        seen.setdefault(sp.name, None)
+
+    return PHSolution(
+        solved=True,
+        ph=eq.ph,
+        species=tuple(seen),
+        ionic_strength=eq.ionic_strength,
+        activity=activity,
+        bounded_unknowns=bounded,
+        assumed_inert=tuple(ledger.assumed_inert),
+        warnings=tuple(_warnings(ledger, eq)),
+    )
+
+
+def _unknown_bases_are_bounded(
+    ledger: _Ledger,
+    systems: list[tuple[AcidBaseSpecies, float]],
+    eq: Equilibrium,
+    activity: ActivityModel,
+) -> bool:
+    """True when every unmodelled base together, delivering the most base any
+    formulating substance can per gram, still moves the pH by less than
+    ``UNMODELLED_BASE_MAX_SHIFT``."""
+    grams = sum(i.percentage for i in ledger.unknown_bases)
+    worst_molality = grams * MAX_BASE_EQUIVALENTS_PER_G / (ledger.water_pct / 1000.0)
+    try:
+        worst = equilibrium_ph([*systems, (_WORST_CASE_BASE, worst_molality)], activity)
+    except ValueError:
+        return False
+    return worst.ph - eq.ph <= UNMODELLED_BASE_MAX_SHIFT
+
+
+def _warnings(ledger: _Ledger, eq: Equilibrium) -> list[str]:
+    out: list[str] = []
+    if eq.ionic_strength > DAVIES_MAX_IONIC_STRENGTH:
+        out.append(
+            f"ionic strength {eq.ionic_strength:.2f} mol/kg exceeds the Davies range "
+            f"({DAVIES_MAX_IONIC_STRENGTH}); activity corrections are approximate"
+        )
+    if not eq.converged:
+        out.append("ionic strength iteration did not converge")
+    if ledger.cosolvents:
+        names = ", ".join(f"{i.inci_name} {i.percentage:g}%" for i in ledger.cosolvents)
+        out.append(
+            f"cosolvents present ({names}); pKa values are for pure water and organic "
+            "cosolvents raise carboxylic-acid pKa, so the true pH may sit above the computed one"
+        )
+    if ledger.oil_phase_acids:
+        out.append(f"acids in the oil phase not counted: {', '.join(ledger.oil_phase_acids)}")
+    return out
+
+
+@dataclass(frozen=True)
+class DeclaredPHCheck:
+    """Whether a declared pH is one the composition can reach.
+
+    ``verdict``:
+      consistent   the computed pH is within ``tolerance`` of the declared one.
+      unreachable  the declared pH exceeds the computed upper bound by more
+                   than ``tolerance``. Unmodelled acids would only lower the
+                   true pH further, so this holds on an incomplete acid list.
+                   ``base_to_reach`` is the dose (% w/w, displacing water) of
+                   ``base`` that brings the computed pH to the declared value.
+      needs_acid   the declared pH is below the computed one by more than
+                   ``tolerance``: reachable by adding acid, or explained by an
+                   acid the solver does not model. Not a contradiction.
+      unsolved     no pH could be computed; see ``solution.reason``.
+    """
+
+    declared_ph: float
+    solution: PHSolution
+    verdict: Verdict
+    reachable: bool | None
+    tolerance: float
+    bound_ph: float | None = None
+    base: str = "Sodium Hydroxide"
+    base_to_reach: float | None = None
+
+    def __str__(self) -> str:
+        if self.verdict == "unsolved":
+            return f"Declared pH {self.declared_ph:g}: cannot check.\n{self.solution}"
+        head = {
+            "consistent": (
+                f"Declared pH {self.declared_ph:g}: consistent with the composition "
+                f"(computed {self.solution.ph:.2f}, tolerance {self.tolerance:g})."
+            ),
+            "unreachable": (
+                f"Declared pH {self.declared_ph:g}: UNREACHABLE. The composition's upper bound "
+                f"is pH {self.bound_ph:.2f}; its acids hold it lower, and acids the solver does "
+                f"not model could only lower it further."
+            ),
+            "needs_acid": (
+                f"Declared pH {self.declared_ph:g}: below the computed {self.solution.ph:.2f}. "
+                f"Reachable by adding acid, or explained by an acid the solver does not model."
+            ),
+        }[self.verdict]
+        lines = [head]
+        if self.verdict == "unreachable":
+            if self.base_to_reach is not None:
+                lines.append(
+                    f"  {self.base} to reach it: {self.base_to_reach:.2f}% w/w (displacing water)."
+                )
+            else:
+                lines.append(f"  {self.base} cannot reach it within the water budget.")
+        lines.append(str(self.solution))
+        return "\n".join(lines)
+
+
+def check_declared_ph(
+    ingredients: Formula | Iterable[IngredientLike],
+    declared_ph: float | None = None,
+    *,
+    tolerance: float = DEFAULT_REACHABILITY_TOLERANCE,
+    base: str = "Sodium Hydroxide",
+    activity: ActivityModel = "davies",
+    assume_inert: Iterable[str] = (),
+    species: Mapping[str, AcidBaseSpecies] | None = None,
+) -> DeclaredPHCheck:
+    """Check a declared pH against the pH the composition produces.
+
+    ``declared_ph`` defaults to ``formula.target_ph`` when a ``Formula`` is
+    passed. See ``DeclaredPHCheck`` for the verdicts. When the ionic strength
+    exceeds the Davies range, the verdict uses the higher of the Davies and
+    ideal values, so a doubtful activity correction cannot produce a finding.
+    """
+    if declared_ph is None and isinstance(ingredients, Formula):
+        declared_ph = ingredients.target_ph
+    if declared_ph is None:
+        raise ValueError("declared_ph is required when the formula has no target_ph")
+    if tolerance < 0:
+        raise ValueError("tolerance must be non-negative")
+
+    registry = species if species is not None else load_species()
+    base_key = base.upper().strip()
+    if base_key not in registry or registry[base_key].base_equivalents <= 0:
+        raise ValueError(f"{base!r} is not a modelled base")
+
+    ledger = _build_ledger(_as_ingredients(ingredients), registry, assume_inert)
+    solution = _solve_ledger(ledger, activity)
+    if not solution.solved or solution.ph is None:
+        return DeclaredPHCheck(declared_ph, solution, "unsolved", None, tolerance, base=base)
+
+    bound = solution.ph
+    if activity == "davies" and (solution.ionic_strength or 0.0) > DAVIES_MAX_IONIC_STRENGTH:
+        ideal = _solve_ledger(ledger, "ideal")
+        if ideal.solved and ideal.ph is not None:
+            bound = max(bound, ideal.ph)
+
+    if declared_ph > bound + tolerance:
+        dose = _base_to_reach(ledger, registry[base_key], declared_ph, activity)
+        return DeclaredPHCheck(
+            declared_ph, solution, "unreachable", False, tolerance, bound, base, dose,
+        )
+    if declared_ph < solution.ph - tolerance:
+        return DeclaredPHCheck(declared_ph, solution, "needs_acid", True, tolerance, bound, base)
+    return DeclaredPHCheck(declared_ph, solution, "consistent", True, tolerance, bound, base)
+
+
+def _base_to_reach(
+    ledger: _Ledger, base: AcidBaseSpecies, target_ph: float, activity: ActivityModel,
+) -> float | None:
+    """Dose of ``base`` (% w/w, displacing water) that brings the pH to target."""
+
+    def reaches(dose: float) -> bool:
+        trial = replace(ledger, entries=[*ledger.entries, (base, dose)])
+        try:
+            return equilibrium_ph(trial.systems(extra_water_pct=-dose), activity).ph >= target_ph
+        except PHOutOfRange as exc:
+            return exc.above
+
+    # Double from a trace dose until the target is passed; the base can never
+    # displace more water than the formula has.
+    lo, hi = 0.0, 1e-3
+    while not reaches(hi):
+        lo, hi = hi, 2.0 * hi
+        if hi >= ledger.water_pct:
+            return None
+    while hi - lo > 1e-6:
+        mid = 0.5 * (lo + hi)
+        if reaches(mid):
+            hi = mid
+        else:
+            lo = mid
+    return hi

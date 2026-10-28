@@ -1,0 +1,317 @@
+# Acid-base species for the mixture pH solver (openmix.mixture_ph).
+#
+# Each entry describes one raw material as dosed:
+#
+#   formula           Molecular formula of the substance as dosed, anhydrous.
+#                     Molar mass is computed from it with the CIAAW standard
+#                     atomic weights (openmix.knowledge.atomic_weights), so no
+#                     molecular weight in this file is typed by hand.
+#   pka               pKa ladder of the FULLY PROTONATED form, ascending, 25 C
+#                     unless the source says otherwise.
+#   charge_protonated Charge of the fully protonated form (0 for a carboxylic
+#                     acid, +1 for an amine, +2 for arginine).
+#   spectators        Charges of the ions delivered per formula unit that take
+#                     no part in proton transfer (Na+ = 1, Mg2+ = 2, Cl- = -1).
+#   acid              For a salt: the entry whose pka, charge and solubility
+#                     it shares. Keeps a salt and its acid from drifting apart.
+#   solubility_g_per_l  Water solubility of the neutral acid. The solver caps
+#                     the dissolved neutral form at the intrinsic solubility
+#                     derived from it, so an acid dosed above saturation is not
+#                     counted as dissolved.
+#
+# Selection rules. These follow from the solver's one guarantee: the computed
+# pH is an upper bound on the true pH whenever the base ledger is closed.
+#
+#   1. Where published pKa values disagree, the highest well-sourced value is
+#      used. A higher pKa raises the computed pH for an acid and for a base
+#      alike, so this choice keeps the bound.
+#   2. Where water solubilities disagree, the lowest is used, for the same
+#      reason: less dissolved acid, higher computed pH.
+#   3. An acid enters this file only when its pKa ladder is verified. Leaving
+#      an acid out can only raise the computed pH, so an omission is safe; a
+#      wrong acid is not. Omitted for that reason: tartaric and malic acid
+#      (sources disagree), gluconolactone (hydrolysis to gluconic acid is
+#      partial, so its acid dose is unknown), phytic acid (incomplete ladder),
+#      azelaic and ferulic acid (unverified ladder, sparingly soluble), kojic
+#      acid (pKa near 8, inert at formulating pH).
+#   4. A BASE must be here to be counted. An unmodelled base blocks the solve
+#      (see mixture_ph.py), so salts and amines are listed generously.
+#
+# Doses are read as the pure, anhydrous substance named by the formula. Enter a
+# raw material sold as a solution (glycolic acid 70%, lactic acid 88%, sodium
+# hydroxide 50%) on an active basis. A base dosed as a hydrate but read as
+# anhydrous is overstated, which only raises the computed pH.
+#
+# Sources (cited per entry by key):
+#   CRC84   Lide, D. R. (ed.), CRC Handbook of Chemistry and Physics, 84th ed.,
+#           CRC Press, 2004, "Dissociation Constants of Inorganic Acids and
+#           Bases" and "Dissociation Constants of Organic Acids and Bases".
+#   CRC86   Lide, D. R. (ed.), CRC Handbook of Chemistry and Physics, 86th ed.,
+#           CRC Press, 2005, p. 8-47.
+#   SD79    Serjeant, E. P.; Dempsey, B., Ionisation Constants of Organic Acids
+#           in Aqueous Solution, IUPAC Chemical Data Series, Pergamon, 1979.
+#   KVA61   Kortum, G.; Vogel, W.; Andrussow, K., Dissociation Constants of
+#           Organic Acids in Aqueous Solution, IUPAC, Butterworths, 1961.
+#   P65     Perrin, D. D., Dissociation Constants of Organic Bases in Aqueous
+#           Solution, IUPAC Chemical Data Series, Butterworths, 1965;
+#   P72     and its Supplement, 1972.
+#   BD38    Banks, W. H.; Davies, C. W., J. Chem. Soc. 1938, 73 (conductance,
+#           24.92 C), re-analysed to 3.406 at 25 C by Strong, L. E.; Drake, D.,
+#           Proc. Indiana Acad. Sci. 88, 140-148 (1978).
+#   DEAN87  Dean, J. A., Handbook of Organic Chemistry, McGraw-Hill, 1987,
+#           p. 8-50.
+#   MI96    The Merck Index, 12th ed., Merck & Co., 1996, p. 817.
+#   MI06    The Merck Index, 14th ed., Merck & Co., 2006, p. 136.
+#   KO14    Dorko, C. L. et al., "Sorbic Acid", Kirk-Othmer Encyclopedia of
+#           Chemical Technology, Wiley, online 2014.
+#   YD92    Yalkowsky, S. H.; Dannenfelser, R. M., AQUASOL dATAbASE of Aqueous
+#           Solubility, ver. 5, University of Arizona, 1992.
+#   YHJ10   Yalkowsky, S. H.; He, Y.; Jain, P., Handbook of Aqueous Solubility
+#           Data, 2nd ed., CRC Press, 2010, p. 368.
+#   ECHA    European Chemicals Agency registration dossier, hexa-2,4-dienoic
+#           acid (CAS 110-44-1), OECD 105 shake-flask, 20 C.
+
+# ---------------------------------------------------------------------------
+# Carboxylic and other organic acids
+# ---------------------------------------------------------------------------
+
+- name: Acetic Acid
+  formula: C2H4O2
+  pka: [4.756]
+  source: CRC84
+
+- name: Ascorbic Acid
+  formula: C6H8O6
+  pka: [4.17, 11.57]
+  source: MI06
+  aliases: [L-Ascorbic Acid]
+
+- name: Benzoic Acid
+  formula: C7H6O2
+  pka: [4.204]
+  source: CRC84
+  solubility_g_per_l: 3.5
+  solubility_source: YHJ10 (25 C)
+
+- name: Citric Acid
+  formula: C6H8O7
+  pka: [3.13, 4.76, 6.40]
+  source: CRC84
+
+- name: Glycolic Acid
+  formula: C2H4O3
+  pka: [3.83]
+  source: SD79 (25 C)
+
+- name: Lactic Acid
+  formula: C3H6O3
+  pka: [3.86]
+  source: KVA61 (20 C)
+
+- name: Mandelic Acid
+  formula: C8H8O3
+  pka: [3.41]
+  source: BD38
+  note: 3.41 (Banks and Davies) is the higher of the two conductance values.
+
+- name: Salicylic Acid
+  formula: C7H6O3
+  pka: [2.98, 13.6]
+  source: CRC86 (20 C; 2.98 carboxylic, 13.6 phenolic)
+  solubility_g_per_l: 2.24
+  solubility_source: YD92 (25 C)
+
+- name: Sorbic Acid
+  formula: C6H8O2
+  pka: [4.76]
+  source: KO14 (25 C)
+  solubility_g_per_l: 1.56
+  solubility_source: ECHA (20 C)
+
+- name: Succinic Acid
+  formula: C4H6O4
+  pka: [4.207, 5.635]
+  source: DEAN87 (25 C)
+
+# ---------------------------------------------------------------------------
+# Inorganic acids
+# ---------------------------------------------------------------------------
+
+- name: Carbonic Acid
+  formula: H2CO3
+  pka: [6.35, 10.33]
+  source: CRC84
+  note: Closed system. CO2 exchange with air is not modelled.
+
+- name: Hydrochloric Acid
+  formula: HCl
+  spectators: [-1]
+  note: Strong acid; chloride is a spectator.
+
+- name: Phosphoric Acid
+  formula: H3PO4
+  pka: [2.16, 7.21, 12.32]
+  source: CRC84
+
+- name: Sulfuric Acid
+  formula: H2SO4
+  pka: [1.99]
+  charge_protonated: -1
+  source: CRC84
+  note: First proton strong; the modelled system is HSO4-/SO4(2-).
+
+# ---------------------------------------------------------------------------
+# Salts of weak acids (bases)
+# ---------------------------------------------------------------------------
+
+- name: Sodium Acetate
+  formula: C2H3NaO2
+  acid: Acetic Acid
+  spectators: [1]
+
+- name: Sodium Ascorbate
+  formula: C6H7NaO6
+  acid: Ascorbic Acid
+  spectators: [1]
+
+- name: Sodium Benzoate
+  formula: C7H5NaO2
+  acid: Benzoic Acid
+  spectators: [1]
+
+- name: Sodium Citrate
+  formula: C6H5Na3O7
+  acid: Citric Acid
+  spectators: [1, 1, 1]
+  aliases: [Trisodium Citrate]
+  note: Commonly sold as the dihydrate; read as anhydrous (more base).
+
+- name: Potassium Citrate
+  formula: C6H5K3O7
+  acid: Citric Acid
+  spectators: [1, 1, 1]
+  aliases: [Tripotassium Citrate]
+
+- name: Sodium Lactate
+  formula: C3H5NaO3
+  acid: Lactic Acid
+  spectators: [1]
+
+- name: Sodium Salicylate
+  formula: C7H5NaO3
+  acid: Salicylic Acid
+  spectators: [1]
+
+- name: Potassium Sorbate
+  formula: C6H7KO2
+  acid: Sorbic Acid
+  spectators: [1]
+
+- name: Sodium Phosphate
+  formula: NaH2PO4
+  acid: Phosphoric Acid
+  spectators: [1]
+  aliases: [Monosodium Phosphate, Sodium Dihydrogen Phosphate]
+
+- name: Disodium Phosphate
+  formula: Na2HPO4
+  acid: Phosphoric Acid
+  spectators: [1, 1]
+  aliases: [Disodium Hydrogen Phosphate]
+
+- name: Trisodium Phosphate
+  formula: Na3PO4
+  acid: Phosphoric Acid
+  spectators: [1, 1, 1]
+
+- name: Potassium Phosphate
+  formula: KH2PO4
+  acid: Phosphoric Acid
+  spectators: [1]
+  aliases: [Monopotassium Phosphate, Potassium Dihydrogen Phosphate]
+
+- name: Dipotassium Phosphate
+  formula: K2HPO4
+  acid: Phosphoric Acid
+  spectators: [1, 1]
+  aliases: [Dipotassium Hydrogen Phosphate]
+
+- name: Sodium Bicarbonate
+  formula: NaHCO3
+  acid: Carbonic Acid
+  spectators: [1]
+
+- name: Sodium Carbonate
+  formula: Na2CO3
+  acid: Carbonic Acid
+  spectators: [1, 1]
+
+- name: Sodium Sulfate
+  formula: Na2SO4
+  acid: Sulfuric Acid
+  spectators: [1, 1]
+
+- name: Magnesium Sulfate
+  formula: MgSO4
+  acid: Sulfuric Acid
+  spectators: [2]
+
+# ---------------------------------------------------------------------------
+# Strong bases and amine bases
+# ---------------------------------------------------------------------------
+
+- name: Sodium Hydroxide
+  formula: NaOH
+  spectators: [1]
+
+- name: Potassium Hydroxide
+  formula: KOH
+  spectators: [1]
+
+- name: Triethanolamine
+  formula: C6H15NO3
+  pka: [7.76]
+  charge_protonated: 1
+  source: P65 (25 C, conjugate acid)
+
+- name: Tromethamine
+  formula: C4H11NO3
+  pka: [8.07]
+  charge_protonated: 1
+  source: P72 (conjugate acid)
+  aliases: [Tris, Trometamol]
+
+- name: Arginine
+  formula: C6H14N4O2
+  pka: [2.18, 9.09, 13.2]
+  charge_protonated: 2
+  source: MI96
+  aliases: [L-Arginine]
+
+- name: Niacinamide
+  formula: C6H6N2O
+  pka: [3.35]
+  charge_protonated: 1
+  source: P65 (20 C, pyridinium conjugate acid)
+  aliases: [Nicotinamide]
+  note: A base below pH 5. At 5% in an acid serum it takes up a large share of the free acid.
+
+# ---------------------------------------------------------------------------
+# Neutral salts: no proton transfer, ionic strength only
+# ---------------------------------------------------------------------------
+
+- name: Sodium Chloride
+  formula: NaCl
+  spectators: [1, -1]
+
+- name: Potassium Chloride
+  formula: KCl
+  spectators: [1, -1]
+
+- name: Calcium Chloride
+  formula: CaCl2
+  spectators: [2, -1, -1]
+
+- name: Magnesium Chloride
+  formula: MgCl2
+  spectators: [2, -1, -1]
