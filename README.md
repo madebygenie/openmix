@@ -11,7 +11,7 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![CI](https://github.com/vijayvkrishnan/openmix/actions/workflows/ci.yml/badge.svg)](https://github.com/vijayvkrishnan/openmix/actions)
-[![Tests](https://img.shields.io/badge/Tests-364%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-424%20passed-brightgreen.svg)](tests/)
 [![Rules](https://img.shields.io/badge/Knowledge-273%20rules%2C%206%20domains-orange.svg)](src/openmix/knowledge/data/)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/vijayvkrishnan/openmix/blob/main/notebooks/tutorial.ipynb)
 
@@ -176,7 +176,7 @@ Mixture pH (charge balance, Davies activity): 2.33
 | Saturated salicylic acid, reference pH 2.4 (Merck Index) | 2.44 |
 | Saturated benzoic acid, reference pH 2.8 at 25 °C (Merck Index) | 2.88, reads 0.08 high (not explained) |
 
-**Limits.** Davies activity is valid to an ionic strength of about 0.5 mol/kg; above it the result is flagged and the verdict uses the higher of the Davies and ideal values. That fallback adds no margin for amine (cationic-acid) buffers such as tromethamine or triethanolamine, where the ideal value reads below the Davies one. Salts the solver does not recognise and that carry no basic marker (sea salt, quaternary ammonium chlorides) are not counted toward ionic strength; in an amine buffer added ionic strength raises the pH, so the computed value can read low (about 0.05 for 3% sodium chloride in a tromethamine or triethanolamine buffer). `activity="ideal"` is available and reads 0.17 to 0.35 pH high on the standards. Constants are for 25 °C in pure water; cosolvents are flagged, not corrected. No metal complexation, no cation hydrolysis, no CO2 exchange with air. Doses are read on an active, anhydrous basis. Botanical waters (hydrosols) and juices count as water; the acids, salts or alcohol they carry are not modelled. The base guard is a name heuristic and cannot see a base sold under a name with no basic marker in it.
+**Limits.** Davies activity is valid to an ionic strength of about 0.5 mol/kg; above it the result is flagged and the verdict uses the higher of the Davies and ideal values. That fallback adds no margin for amine (cationic-acid) buffers such as tromethamine or triethanolamine, where the ideal value reads below the Davies one. Salts the solver does not recognise and that carry no basic marker (sea salt, quaternary ammonium chlorides) are not counted toward ionic strength; in an amine buffer added ionic strength raises the pH, so the computed value can read low (by 0.03 to 0.05 for 3% sodium chloride in a triethanolamine or tromethamine buffer). `activity="ideal"` is available and reads 0.17 to 0.35 pH high on the standards. Constants are for 25 °C in pure water; cosolvents are flagged, not corrected. No metal complexation, no cation hydrolysis, no CO2 exchange with air. Doses are read on an active, anhydrous basis. Botanical waters (hydrosols) and juices count as water; the acids, salts or alcohol they carry are not modelled. The base guard is a name heuristic and cannot see a base sold under a name with no basic marker in it.
 
 <a id="dose-basis"></a>
 
@@ -853,10 +853,10 @@ openmix/
       base.py               #   Scorer interface, composite
     benchmarks/             # FormulaBench datasets + features
     knowledge/data/         # YAML: 273 interaction rules, 42 HLB values,
-                            #   41 acid-base species, 46 dose conversions
+                            #   42 acid-base species, 46 dose conversions
     cli/                    # CLI: discourse, observe, validate, ph, dose, run, memory, demo
   experiments/              # YAML experiment definitions
-  tests/                    # 364 tests
+  tests/                    # 424 tests
   docs/                     # FormulaBench spec, roadmap
 ```
 

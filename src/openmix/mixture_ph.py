@@ -70,8 +70,8 @@ LIMITS (stated, not hidden)
   * Salts that are neither modelled nor flagged by the base guard (sea salt,
     quaternary ammonium chlorides) are not counted toward ionic strength. In
     an amine buffer more ionic strength raises the pH, so the computed value
-    can read low: about 0.05 for 3% sodium chloride in a tromethamine or
-    triethanolamine buffer.
+    can read low: by 0.03 to 0.05 for 3% sodium chloride in a
+    triethanolamine or tromethamine buffer.
   * Constants are for 25 C in pure water. Organic cosolvents (glycols,
     glycerin, ethanol) raise the pKa of carboxylic acids, so with cosolvent
     present the true pH may sit above the computed one; the result says so.
