@@ -72,6 +72,8 @@ LIMITS (stated, not hidden)
     cation hydrolysis, no CO2 exchange with air, no partition into an oil
     phase beyond skipping acids labelled as oil phase.
   * Doses are read on an active, anhydrous basis (see the data file).
+  * Botanical waters and juices count as water, with a caveat; what they
+    carry besides water (acids, salts, alcohol) is not modelled.
 """
 
 from __future__ import annotations
@@ -132,9 +134,13 @@ UNMODELLED_BASE_MAX_SHIFT = 0.05
 DEFAULT_REACHABILITY_TOLERANCE = 0.5
 
 WATER_NAMES = frozenset({
-    "WATER", "AQUA", "AQUA (WATER)", "WATER (AQUA)", "PURIFIED WATER",
-    "DEIONIZED WATER", "DISTILLED WATER",
+    "WATER", "AQUA", "EAU", "PURIFIED WATER", "DEIONIZED WATER", "DISTILLED WATER",
 })
+
+# Botanical waters (hydrosols, "Rosa Damascena Flower Water") and juices are
+# mostly water. They are counted as water so molalities are not inflated, with a
+# caveat: what they carry besides water (acids, salts, alcohol) is not modelled.
+_AQUEOUS_CARRIER = re.compile(r"\bWATER\b|\bAQUA\b|\bEAU\b|HYDROSOL|\bJUICE\b")
 
 COSOLVENT_NAMES = frozenset({
     "ALCOHOL", "ALCOHOL DENAT.", "ETHANOL", "GLYCERIN", "GLYCEROL",
@@ -500,6 +506,7 @@ class _Ledger:
     cosolvents: list[Ingredient] = field(default_factory=list)
     assumed_inert: list[str] = field(default_factory=list)
     oil_phase_acids: list[str] = field(default_factory=list)
+    aqueous_carriers: list[str] = field(default_factory=list)
     # Bases listed at 0% or q.s.: the pH will be adjusted with them, so the
     # composition as written does not fix it.
     adjusted_by: list[tuple[str, AcidBaseSpecies | None]] = field(default_factory=list)
@@ -521,15 +528,18 @@ def _build_ledger(
     assume_inert: Iterable[str],
 ) -> _Ledger:
     inert = {n.upper().strip() for n in assume_inert}
-    ledger = _Ledger(
-        water_pct=sum(i.percentage for i in ingredients if _key(i) in WATER_NAMES),
-    )
+    ledger = _Ledger(water_pct=0.0)
     for ing in ingredients:
         key = _key(ing)
-        if key in WATER_NAMES:
+        species = registry.get(key)
+        if species is None and _is_plain_water(key):
+            ledger.water_pct += ing.percentage
+            continue
+        if species is None and key not in inert and _AQUEOUS_CARRIER.search(key):
+            ledger.water_pct += ing.percentage
+            ledger.aqueous_carriers.append(ing.inci_name)
             continue
         quantum_satis = bool(_QUANTUM_SATIS.search(ing.inci_name))
-        species = registry.get(key)
         if quantum_satis or ing.percentage == 0:
             # 0% is how a formula sheet writes q.s. A free acid there can only
             # lower the pH and changes nothing here; a base there means the pH
@@ -561,6 +571,13 @@ def _build_ledger(
 def _key(ing: Ingredient) -> str:
     """Upper-case name with any q.s. annotation removed, for table lookup."""
     return " ".join(_QUANTUM_SATIS.sub("", ing.inci_name).upper().split())
+
+
+def _is_plain_water(key: str) -> bool:
+    """True for water under any of its INCI spellings ("Aqua/Water/Eau",
+    "Water (Aqua)")."""
+    parts = [p.strip() for p in re.split(r"[/()]", key) if p.strip()]
+    return bool(parts) and all(p in WATER_NAMES for p in parts)
 
 
 # ============================================================================
@@ -736,6 +753,11 @@ def _warnings(ledger: _Ledger, eq: Equilibrium) -> list[str]:
         )
     if ledger.oil_phase_acids:
         out.append(f"acids in the oil phase not counted: {', '.join(ledger.oil_phase_acids)}")
+    if ledger.aqueous_carriers:
+        out.append(
+            f"counted as water: {', '.join(ledger.aqueous_carriers)}; the acids, salts or "
+            "alcohol a botanical water or juice carries are not modelled"
+        )
     return out
 
 

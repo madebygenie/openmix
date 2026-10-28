@@ -526,3 +526,30 @@ def test_invalid_species_rejected():
         AcidBaseSpecies(name="bad", formula="C2H4O2", pkas=(5.0, 3.0))
     with pytest.raises(ValueError):
         AcidBaseSpecies(name="bad", formula="NaOH", spectators=(1,), solubility_g_per_l=1.0)
+
+
+# ---------------------------------------------------------------------------
+# What counts as water
+# ---------------------------------------------------------------------------
+
+GLYCOLIC_IN_WATER = [("Water", 90.0), ("Glycolic Acid", 5.0), ("Glycerin", 5.0)]
+
+
+@pytest.mark.parametrize("name", ["Aqua/Water/Eau", "Water (Aqua)", "Aqua", "Eau"])
+def test_water_spellings_count_as_water(name):
+    renamed = [(name, 90.0), *GLYCOLIC_IN_WATER[1:]]
+    assert solve_ph(renamed).ph == pytest.approx(solve_ph(GLYCOLIC_IN_WATER).ph)
+    assert not any("counted as water" in w for w in solve_ph(renamed).warnings)
+
+
+@pytest.mark.parametrize("carrier", [
+    "Hamamelis Virginiana (Witch Hazel) Water",
+    "Rosa Damascena Flower Water",
+    "Aloe Barbadensis Leaf Juice",
+])
+def test_botanical_waters_count_as_water_with_a_caveat(carrier):
+    """Leaving an 80% hydrosol out of the water inflated every molality and
+    read the pH 0.48 low."""
+    result = solve_ph([("Water", 10.0), (carrier, 80.0), *GLYCOLIC_IN_WATER[1:]])
+    assert result.ph == pytest.approx(solve_ph(GLYCOLIC_IN_WATER).ph)
+    assert any(f"counted as water: {carrier}" in w for w in result.warnings)

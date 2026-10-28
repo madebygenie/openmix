@@ -176,7 +176,7 @@ Mixture pH (charge balance, Davies activity): 2.33
 | Saturated salicylic acid, reference pH 2.4 (Merck Index) | 2.44 |
 | Saturated benzoic acid, reference pH 2.8 at 25 °C (Merck Index) | 2.88, reads 0.08 high (not explained) |
 
-**Limits.** Davies activity is valid to an ionic strength of about 0.5 mol/kg; above it the result is flagged and the verdict uses the higher of the Davies and ideal values. `activity="ideal"` is available and reads 0.17 to 0.35 pH high on the standards. Constants are for 25 °C in pure water; cosolvents are flagged, not corrected. No metal complexation, no cation hydrolysis, no CO2 exchange with air. Doses are read on an active, anhydrous basis. The base guard is a name heuristic and cannot see a base sold under a name with no basic marker in it.
+**Limits.** Davies activity is valid to an ionic strength of about 0.5 mol/kg; above it the result is flagged and the verdict uses the higher of the Davies and ideal values. `activity="ideal"` is available and reads 0.17 to 0.35 pH high on the standards. Constants are for 25 °C in pure water; cosolvents are flagged, not corrected. No metal complexation, no cation hydrolysis, no CO2 exchange with air. Doses are read on an active, anhydrous basis. Botanical waters (hydrosols) and juices count as water; the acids, salts or alcohol they carry are not modelled. The base guard is a name heuristic and cannot see a base sold under a name with no basic marker in it.
 
 <a id="dose-basis"></a>
 
