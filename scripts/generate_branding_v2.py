@@ -129,7 +129,7 @@ def generate_social_preview():
     # Install
     draw.text((480, 540), "pip install openmix", fill=(80, 220, 140), font=mono_font)
     url_font = ImageFont.truetype(FONT_REGULAR, 17)
-    draw.text((780, 542), "github.com/vijayvkrishnan/openmix", fill=DIM, font=url_font)
+    draw.text((780, 542), "github.com/madebygenie/openmix", fill=DIM, font=url_font)
 
     img = img.convert("RGB")
     img.save(ASSETS / "social-preview.png", quality=95)

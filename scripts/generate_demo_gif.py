@@ -223,7 +223,7 @@ def build_frames():
         ("  95 pharma rules   mechanism-based prediction", C_WHITE),
         ("", C_WHITE),
         ("  pip install openmix", C_CYAN),
-        ("  github.com/vijayvkrishnan/openmix", C_BLUE),
+        ("  github.com/madebygenie/openmix", C_BLUE),
     ], PAUSE_LONG, H)
 
     return frames, durations

@@ -10,10 +10,10 @@
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![CI](https://github.com/vijayvkrishnan/openmix/actions/workflows/ci.yml/badge.svg)](https://github.com/vijayvkrishnan/openmix/actions)
+[![CI](https://github.com/madebygenie/openmix/actions/workflows/ci.yml/badge.svg)](https://github.com/madebygenie/openmix/actions)
 [![Tests](https://img.shields.io/badge/Tests-424%20passed-brightgreen.svg)](tests/)
 [![Rules](https://img.shields.io/badge/Knowledge-273%20rules%2C%206%20domains-orange.svg)](src/openmix/knowledge/data/)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/vijayvkrishnan/openmix/blob/main/notebooks/tutorial.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/madebygenie/openmix/blob/main/notebooks/tutorial.ipynb)
 
 [Discourse](#discourse) · [Observe](#observe-a-formulation) · [Mixture pH](#mixture-ph) · [Dose Basis](#dose-basis) · [Two Modes](#two-modes) · [Autonomous Experiments](#autonomous-experiments) · [Architecture](#architecture) · [Knowledge Base](#contributing-knowledge) · [Roadmap](#roadmap) · [Citation](#citation)
 
@@ -873,7 +873,7 @@ If you use OpenMix in research, please cite:
   author = {Krishnan, Vijay},
   title = {OpenMix: An Open-Source Framework for Computational Formulation Science},
   year = {2026},
-  url = {https://github.com/vijayvkrishnan/openmix},
+  url = {https://github.com/madebygenie/openmix},
   version = {0.4.0},
   license = {Apache-2.0}
 }

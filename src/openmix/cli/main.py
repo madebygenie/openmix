@@ -446,7 +446,7 @@ def _welcome():
     obs = observe(formula, mode="discovery")
     result = Experiment.from_brief("your research question").run()
 
-  Docs: https://github.com/vijayvkrishnan/openmix
+  Docs: https://github.com/madebygenie/openmix
 """)
 
 

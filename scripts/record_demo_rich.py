@@ -182,7 +182,7 @@ def main():
     stats.add_row("273 rules", "6 domains")
     stats.add_row("4 perspectives", "evidence hierarchy")
     stats.add_row("95 pharma rules", "mechanism-based prediction")
-    stats.add_row("pip install openmix", "github.com/vijayvkrishnan/openmix")
+    stats.add_row("pip install openmix", "github.com/madebygenie/openmix")
 
     console.print(Panel(stats, border_style="bright_blue", title="[bold]OpenMix[/]"))
     console.print()

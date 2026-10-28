@@ -55,10 +55,10 @@ dev = [
 openmix = "openmix.cli.main:main"
 
 [project.urls]
-Homepage = "https://github.com/vijayvkrishnan/openmix"
-Documentation = "https://github.com/vijayvkrishnan/openmix#readme"
-Repository = "https://github.com/vijayvkrishnan/openmix"
-Issues = "https://github.com/vijayvkrishnan/openmix/issues"
+Homepage = "https://github.com/madebygenie/openmix"
+Documentation = "https://github.com/madebygenie/openmix#readme"
+Repository = "https://github.com/madebygenie/openmix"
+Issues = "https://github.com/madebygenie/openmix/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/openmix"]

@@ -64,7 +64,7 @@ Tests live in `tests/`. We use pytest. Every new rule category should have at le
 ## Development Setup
 
 ```bash
-git clone https://github.com/vijayvkrishnan/openmix.git
+git clone https://github.com/madebygenie/openmix.git
 cd openmix
 pip install -e ".[dev]"
 pytest
