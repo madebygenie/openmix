@@ -64,7 +64,14 @@ LIMITS (stated, not hidden)
 
   * Davies activity is valid to an ionic strength of about 0.5 mol/kg. Above
     that the result carries a warning, and the reachability verdict uses the
-    higher of the ideal and Davies values.
+    higher of the ideal and Davies values. For amine (cationic-acid) buffers
+    the ideal value reads below the Davies one, so that fallback adds no margin
+    there.
+  * Salts that are neither modelled nor flagged by the base guard (sea salt,
+    quaternary ammonium chlorides) are not counted toward ionic strength. In
+    an amine buffer more ionic strength raises the pH, so the computed value
+    can read low: about 0.05 for 3% sodium chloride in a tromethamine or
+    triethanolamine buffer.
   * Constants are for 25 C in pure water. Organic cosolvents (glycols,
     glycerin, ethanol) raise the pKa of carboxylic acids, so with cosolvent
     present the true pH may sit above the computed one; the result says so.
