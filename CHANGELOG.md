@@ -4,7 +4,7 @@ Notable changes to OpenMix. Versions follow [semantic versioning](https://semver
 before 1.0, a minor version may change public APIs. Releases before 0.4.0 are
 recorded in the git history.
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-11-01
 
 The deterministic physics layer grows two tools that compute what a formula
 states: its pH, and the elemental or vitamin dose its ingredients deliver.
