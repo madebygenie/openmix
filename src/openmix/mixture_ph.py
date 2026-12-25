@@ -66,7 +66,8 @@ LIMITS (stated, not hidden)
     that the result carries a warning, and the reachability verdict uses the
     higher of the ideal and Davies values. For amine (cationic-acid) buffers
     the ideal value reads below the Davies one, so that fallback adds no margin
-    there.
+    there, and the Davies value itself reads up to 0.026 low in measured
+    ammonia buffers (tests/test_mixture_ph.py).
   * Salts that are neither modelled nor flagged by the base guard (sea salt,
     quaternary ammonium chlorides) are not counted toward ionic strength. In
     an amine buffer more ionic strength raises the pH, so the computed value
