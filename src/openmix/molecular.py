@@ -142,7 +142,7 @@ def compute_hansen_parameters(smiles: str) -> dict | None:
 #
 # Nucleophilic groups (react WITH excipients):
 #   primary_amine -> Maillard reaction with reducing sugars
-#   secondary_amine -> slower Maillard reaction
+#   secondary_amine -> Maillard reaction with reducing sugars
 #   ester -> hydrolysis catalyzed by MgSt, moisture
 #   thiol -> oxidation (by peroxides in PVP, air)
 #   phenol -> oxidation, chelation with metals

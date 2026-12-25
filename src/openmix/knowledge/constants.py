@@ -154,10 +154,17 @@ FUNCTIONAL_GROUP_RISKS: dict[str, list[dict]] = {
     ],
     "secondary_amine": [
         {
-            "mechanism": "Maillard reaction (slow)",
+            "mechanism": "Maillard reaction",
             "excipient_class": "reducing_sugar",
-            "detail": "Secondary amines undergo Maillard reaction more slowly "
-                      "than primary amines but can still cause degradation",
+            # No rate qualifier: the rule is a structural alert and the tool
+            # models no kinetics. Observed rates depend on water content,
+            # lubricant, temperature and salt form (Wirth 1998, PMID 9452965).
+            "detail": "Secondary amines react with the carbonyl of reducing sugars "
+                      "to form Maillard adducts, which can rearrange and degrade "
+                      "further",
+            # 0.7 unchanged: the paper assigns confidence by an informal
+            # rubric (section 4) that this edit does not re-derive. Raising it
+            # needs that rubric applied, not a number from a model.
             "confidence": 0.7,
         },
     ],
