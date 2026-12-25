@@ -15,8 +15,9 @@ The pH solver is honest about its limits, and those limits are the roadmap:
   and acids whose solubility is unknown are left out of the table entirely.
 - **Cosolvents.** pKa values are for pure water. Glycols, glycerin and
   ethanol raise carboxylic-acid pKa; the solver warns but does not correct.
-- **Activity above I = 0.5 mol/kg.** Beyond the Davies range the verdict
-  falls back to the higher of two models instead of a better one.
+- **Activity.** In phosphate buffers the Davies equation passes 0.05 high
+  between 0.13 and 0.2 mol/kg. Above 0.5 the verdict falls back to the higher
+  of two models instead of a better one.
 - **Complexation and temperature.** No metal-citrate or metal-phosphate
   binding, no cation hydrolysis, constants at 25 C only.
 

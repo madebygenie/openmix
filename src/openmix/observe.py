@@ -563,10 +563,11 @@ def _observe_ph_reachability(formula: Formula, result: FormulationObservation):
         ))
         return
 
-    # The solver reproduces standard buffers to 0.05, which would earn the
+    # The solver reproduces dilute standard buffers to 0.05, which would earn the
     # validated-equation level. A formula adds what those buffers do not test:
-    # a base guard that works on names, and often cosolvents or ionic strength
-    # past the Davies range. So one level lower, and two when the solver flags
+    # a base guard that works on names, and often cosolvents or an ionic strength
+    # where the Davies equation drifts (0.15 high in phosphate at 0.45 mol/kg).
+    # So one level lower, and two when the solver flags
     # one of those itself; its caveats travel with the observation.
     confidence = CONF_COMPUTATIONAL_MODERATE if solution.warnings else CONF_COMPUTATIONAL_STRONG
     caveats = "".join(f" Caveat: {w}." for w in solution.warnings)

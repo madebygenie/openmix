@@ -26,6 +26,14 @@ counts the water that form carries.
   pH solver, with the ammonium pKa measured by Bates and Pinching (NBS, 1949).
   Against the 19 buffer cells that pKa was measured in, the solver reads 0.003
   to 0.026 low, more so as the buffer gets stronger.
+- A check of the pH solver against 111 NBS data points (1943 to 1955): 75
+  cells of phosphate buffer with sodium chloride, and 36 points from smoothed
+  tables of KH2PO4 with sodium hydroxide and of potassium chloride with
+  hydrochloric acid. The pass mark, set beforehand, was 0.05 at an ionic
+  strength of up to 0.5 mol/kg, and about 30 of 110 missed it. In phosphate
+  buffers the solver reads high, by up to 0.15 at 0.45 mol/kg and 0.18 at
+  0.60, and without added salt by 0.13 at 0.4. KH2PO4 almost neutralised with
+  sodium hydroxide reads up to 0.072 low. The README gives the figures.
 
 ### Changed
 
