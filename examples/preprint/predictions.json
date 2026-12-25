@@ -1,0 +1,658 @@
+[
+ {
+  "drug": "Memantine",
+  "functional_group": "primary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.9,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Carvedilol",
+  "functional_group": "secondary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Propranolol",
+  "functional_group": "secondary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Tamsulosin",
+  "functional_group": "secondary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Tamsulosin",
+  "functional_group": "sulfonamide",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Tamsulosin",
+  "functional_group": "sulfonamide",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Sumatriptan",
+  "functional_group": "sulfonamide",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Sumatriptan",
+  "functional_group": "sulfonamide",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Lamotrigine",
+  "functional_group": "aromatic_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction (aromatic)",
+  "confidence": 0.75,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Topiramate",
+  "functional_group": "sulfonamide",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Topiramate",
+  "functional_group": "sulfonamide",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Methylphenidate",
+  "functional_group": "secondary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Methylphenidate",
+  "functional_group": "ester",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Methylphenidate",
+  "functional_group": "ester",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Dexamphetamine",
+  "functional_group": "primary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.9,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Lisdexamfetamine",
+  "functional_group": "primary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.9,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Rivastigmine",
+  "functional_group": "carbamate",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "carbamate hydrolysis",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Rivastigmine",
+  "functional_group": "carbamate",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "carbamate hydrolysis",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Metoclopramide",
+  "functional_group": "aromatic_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction (aromatic)",
+  "confidence": 0.75,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Meloxicam",
+  "functional_group": "sulfonamide",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Meloxicam",
+  "functional_group": "sulfonamide",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Meloxicam",
+  "functional_group": "michael_acceptor",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Michael addition",
+  "confidence": 0.65,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Celecoxib",
+  "functional_group": "sulfonamide",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Celecoxib",
+  "functional_group": "sulfonamide",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Spironolactone",
+  "functional_group": "michael_acceptor",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Michael addition",
+  "confidence": 0.65,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Furosemide",
+  "functional_group": "sulfonamide",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Furosemide",
+  "functional_group": "sulfonamide",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Chlorthalidone",
+  "functional_group": "sulfonamide",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Chlorthalidone",
+  "functional_group": "sulfonamide",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Glimepiride",
+  "functional_group": "sulfonamide",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Glimepiride",
+  "functional_group": "sulfonamide",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Glimepiride",
+  "functional_group": "michael_acceptor",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Michael addition",
+  "confidence": 0.65,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Mycophenolate",
+  "functional_group": "phenol",
+  "excipient": "Povidone",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Mycophenolate",
+  "functional_group": "phenol",
+  "excipient": "Crospovidone",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Mycophenolate",
+  "functional_group": "phenol",
+  "excipient": "Polysorbate 80",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Diltiazem",
+  "functional_group": "ester",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Diltiazem",
+  "functional_group": "ester",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Nebivolol",
+  "functional_group": "secondary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Rivaroxaban",
+  "functional_group": "carbamate",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "carbamate hydrolysis",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Rivaroxaban",
+  "functional_group": "carbamate",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "carbamate hydrolysis",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Glyburide",
+  "functional_group": "sulfonamide",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Glyburide",
+  "functional_group": "sulfonamide",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Gliclazide",
+  "functional_group": "sulfonamide",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Gliclazide",
+  "functional_group": "sulfonamide",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Saxagliptin",
+  "functional_group": "primary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.9,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Liraglutide",
+  "functional_group": "primary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.9,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Liraglutide",
+  "functional_group": "phenol",
+  "excipient": "Povidone",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Liraglutide",
+  "functional_group": "phenol",
+  "excipient": "Crospovidone",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Liraglutide",
+  "functional_group": "phenol",
+  "excipient": "Polysorbate 80",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Semaglutide",
+  "functional_group": "primary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.9,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Semaglutide",
+  "functional_group": "phenol",
+  "excipient": "Povidone",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Semaglutide",
+  "functional_group": "phenol",
+  "excipient": "Crospovidone",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Semaglutide",
+  "functional_group": "phenol",
+  "excipient": "Polysorbate 80",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Trimethoprim",
+  "functional_group": "aromatic_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction (aromatic)",
+  "confidence": 0.75,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Acyclovir",
+  "functional_group": "aromatic_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction (aromatic)",
+  "confidence": 0.75,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Oseltamivir",
+  "functional_group": "primary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.9,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Oseltamivir",
+  "functional_group": "ester",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Oseltamivir",
+  "functional_group": "ester",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Oseltamivir",
+  "functional_group": "michael_acceptor",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Michael addition",
+  "confidence": 0.65,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Tenofovir",
+  "functional_group": "aromatic_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction (aromatic)",
+  "confidence": 0.75,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Misoprostol",
+  "functional_group": "ester",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Misoprostol",
+  "functional_group": "ester",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Sulfasalazine",
+  "functional_group": "phenol",
+  "excipient": "Povidone",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Sulfasalazine",
+  "functional_group": "phenol",
+  "excipient": "Crospovidone",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Sulfasalazine",
+  "functional_group": "phenol",
+  "excipient": "Polysorbate 80",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Sulfasalazine",
+  "functional_group": "sulfonamide",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Sulfasalazine",
+  "functional_group": "sulfonamide",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "sulfonamide hydrolysis",
+  "confidence": 0.7,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Teriparatide",
+  "functional_group": "primary_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction",
+  "confidence": 0.9,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Capecitabine",
+  "functional_group": "ester",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Capecitabine",
+  "functional_group": "ester",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Capecitabine",
+  "functional_group": "carbamate",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "carbamate hydrolysis",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Capecitabine",
+  "functional_group": "carbamate",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "carbamate hydrolysis",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Isotretinoin",
+  "functional_group": "michael_acceptor",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Michael addition",
+  "confidence": 0.65,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Dapsone",
+  "functional_group": "aromatic_amine",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Maillard reaction (aromatic)",
+  "confidence": 0.75,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Finasteride",
+  "functional_group": "michael_acceptor",
+  "excipient": "Lactose Monohydrate",
+  "mechanism": "Michael addition",
+  "confidence": 0.65,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Linezolid",
+  "functional_group": "carbamate",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "carbamate hydrolysis",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Linezolid",
+  "functional_group": "carbamate",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "carbamate hydrolysis",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Sofosbuvir",
+  "functional_group": "ester",
+  "excipient": "Magnesium Stearate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Sofosbuvir",
+  "functional_group": "ester",
+  "excipient": "Calcium Carbonate",
+  "mechanism": "ester hydrolysis",
+  "confidence": 0.85,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Ezetimibe",
+  "functional_group": "phenol",
+  "excipient": "Povidone",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Ezetimibe",
+  "functional_group": "phenol",
+  "excipient": "Crospovidone",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ },
+ {
+  "drug": "Ezetimibe",
+  "functional_group": "phenol",
+  "excipient": "Polysorbate 80",
+  "mechanism": "phenol oxidation",
+  "confidence": 0.8,
+  "checked_against_experiment": false
+ }
+]
