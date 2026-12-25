@@ -96,6 +96,8 @@
 #             (1940) (rated approximate).
 #   MW56      Mansfield, G. H.; Whiting, M. C., J. Chem. Soc. 1956, 4761
 #             (rated approximate).
+#   BP49    Bates, R. G.; Pinching, G. D., J. Res. Natl. Bur. Stand. 42,
+#           419-430 (1949), Table 3: ammonium ion 9.2449 +/- 0.0010 at 25 C.
 #   FITCH15 Fitch, C. A. et al., "Arginine: its pKa value revisited",
 #           Protein Sci. 24, 752-761 (2015), 13.8 +/- 0.1.
 #   YD92    Yalkowsky, S. H.; Dannenfelser, R. M., AQUASOL dATAbASE of Aqueous
@@ -318,6 +320,22 @@
   pka: [7.76]
   charge_protonated: 1
   source: P65 (25 C, conjugate acid)
+
+- name: Ammonia
+  formula: NH3
+  pka: [9.245]
+  charge_protonated: 1
+  source: BP49 (conjugate acid)
+  aliases: [Ammonium Hydroxide]
+  note: >-
+    Ammonium hydroxide is ammonia in water, and its strength is usually given
+    as ammonia; the bare name is read as pure ammonia, the most base per gram
+    it can mean.
+
+- name: Ammonium Chloride
+  formula: NH4Cl
+  acid: Ammonia
+  spectators: [-1]
 
 - name: Tromethamine
   formula: C4H11NO3

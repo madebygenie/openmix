@@ -22,6 +22,10 @@ counts the water that form carries.
   "hydrate" with no count, a solution with no strength, a strength given as a
   limit, a range or by volume, a carrier other than plain water. Nothing is
   inferred from how a raw material is usually sold.
+- Ammonia (also read from "Ammonium Hydroxide") and ammonium chloride in the
+  pH solver, with the ammonium pKa measured by Bates and Pinching (NBS, 1949).
+  Against the 19 buffer cells that pKa was measured in, the solver reads 0.003
+  to 0.026 low, more so as the buffer gets stronger.
 
 ### Changed
 

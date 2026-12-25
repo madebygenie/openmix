@@ -15,6 +15,7 @@ from openmix.mixture_ph import (
     PKW_25C,
     UNMODELLED_BASE_MAX_SHIFT,
     _PLAUSIBLE_BASE,
+    _davies_log_gamma_unit,
     check_declared_ph,
     equilibrium_ph,
     load_species,
@@ -113,6 +114,38 @@ def test_mcilvaine_table(table_ph, phosphate_ml):
     computed = equilibrium_ph(systems, "davies").ph
     assert computed == pytest.approx(table_ph, abs=0.25)
     assert computed > table_ph
+
+
+# ---------------------------------------------------------------------------
+# Equimolal ammonia and ammonium chloride at 25 C: Bates, R. G.; Pinching,
+# G. D., J. Res. Natl. Bur. Stand. 42, 419-430 (1949), Table 2. (molality,
+# cell voltage) for the cell Pt; H2, buffer, AgCl, Ag.
+#
+# The cell measures -log(a(H+) gamma(Cl-)), equation 10 of the paper, so the
+# comparison needs no assumption about a single ion's activity beyond the one
+# the solver makes. The constants are Table 1's; the last term is the paper's
+# correction for dissolved silver chloride, 0.0015 to 0.0020 at 25 C.
+#
+# The solver's ammonium pKa comes from the same paper, so at low molality the
+# agreement is built in. What the test measures is the Davies equation in an
+# amine buffer, where it reads LOW: by 0.003 at 0.009 m to 0.026 at 0.108 m.
+# ---------------------------------------------------------------------------
+
+AMMONIA_CELLS = [
+    (0.10773, 0.84090), (0.09635, 0.84321), (0.08613, 0.84548), (0.07620, 0.84817),
+    (0.06499, 0.85139), (0.05463, 0.85514), (0.04354, 0.86004), (0.04272, 0.86053),
+    (0.03372, 0.86559), (0.03301, 0.86613), (0.03017, 0.86798), (0.02540, 0.87180),
+    (0.02124, 0.87585), (0.02069, 0.87625), (0.017015, 0.88077), (0.015834, 0.88243),
+    (0.012598, 0.88755), (0.011842, 0.88897), (0.008569, 0.89649),
+]
+
+
+@pytest.mark.parametrize("molality, voltage", AMMONIA_CELLS)
+def test_ammonia_buffers_against_the_measured_cell(molality, voltage):
+    measured = (voltage - 0.22245) / 0.0591546 + math.log10(molality) + 0.0018
+    eq = equilibrium_ph([(S["AMMONIA"], molality), (S["AMMONIUM CHLORIDE"], molality)], "davies")
+    computed = eq.ph + _davies_log_gamma_unit(eq.ionic_strength)
+    assert -0.03 < computed - measured < 0
 
 
 # ---------------------------------------------------------------------------
@@ -232,7 +265,7 @@ def test_more_acid_never_raises_ph():
 
 @pytest.mark.parametrize("shift", [0.1, 0.5])
 def test_higher_pka_raises_ph_for_acid_and_base(shift):
-    """Why the data file takes the highest published pKa."""
+    """Why the data file takes the highest well-sourced pKa."""
     lactic = S["LACTIC ACID"]
     weaker = AcidBaseSpecies(name="weaker", formula=lactic.formula,
                              pkas=tuple(p + shift for p in lactic.pkas))
