@@ -256,8 +256,11 @@ def solve_mixture_ph(
 
     Args:
         ingredients: List of {"inci_name": str, "percentage": float} dicts,
-            percentages w/w on an active, anhydrous basis. An optional
-            "phase" key marks oil-phase acids, which are not counted.
+            percentages w/w as sold. A name that states a hydrate or a
+            strength ("Citric Acid Monohydrate", "Sodium Hydroxide (50%
+            solution)") is converted; any other name is read as the pure,
+            anhydrous substance. An optional "phase" key marks oil-phase
+            acids, which are not counted.
         declared_ph: The pH the formula claims, to check for reachability.
         activity: "davies" (default) or "ideal".
         assume_inert: Ingredient names you know are not bases.

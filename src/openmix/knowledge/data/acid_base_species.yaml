@@ -45,10 +45,19 @@
 #   4. A BASE must be here to be counted. An unmodelled base blocks the solve,
 #      so salts and amines are listed generously.
 #
-# Doses are read as the pure, anhydrous substance named by the formula. Enter a
-# raw material sold as a solution (glycolic acid 70%, lactic acid 88%, sodium
-# hydroxide 50%) on an active basis. A base dosed as a hydrate but read as
-# anhydrous is overstated, which only raises the computed pH.
+# Doses are read as the pure, anhydrous substance named by the formula. A name
+# that states a hydrate or a strength ("Sodium Citrate Dihydrate", "Sodium
+# Hydroxide (50% solution)") is converted to this substance by
+# openmix.raw_material, so a hydrate or solution needs no entry of its own.
+# A bare name is read as written: enter a raw material sold as a solution
+# (glycolic acid 70%, lactic acid 88%) either with its strength in the name or
+# on an active basis.
+#
+# `generic_name: true` marks a name that several salts go by. The plain name is
+# read as the entry's formula; with a hydrate, "anhydrous" or a strength it is
+# not read at all, because the name then belongs to another salt or to any of
+# them: PubChem gives "sodium phosphate heptahydrate" and "sodium phosphate,
+# anhydrous" as tribasic salts (CID 19693337 and 24243).
 #
 # Sources (cited per entry by key):
 #   CRC84   Lide, D. R. (ed.), CRC Handbook of Chemistry and Physics, 84th ed.,
@@ -215,7 +224,7 @@
   acid: Citric Acid
   spectators: [1, 1, 1]
   aliases: [Trisodium Citrate]
-  note: Commonly sold as the dihydrate; read as anhydrous (more base).
+  note: Commonly sold as the dihydrate; "Sodium Citrate Dihydrate" is converted, and the bare name is read as anhydrous (more base).
 
 - name: Potassium Citrate
   formula: C6H5K3O7
@@ -243,6 +252,7 @@
   acid: Phosphoric Acid
   spectators: [1]
   aliases: [Monosodium Phosphate, Sodium Dihydrogen Phosphate]
+  generic_name: true
 
 - name: Disodium Phosphate
   formula: Na2HPO4
@@ -260,6 +270,7 @@
   acid: Phosphoric Acid
   spectators: [1]
   aliases: [Monopotassium Phosphate, Potassium Dihydrogen Phosphate]
+  generic_name: true
 
 - name: Dipotassium Phosphate
   formula: K2HPO4

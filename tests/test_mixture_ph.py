@@ -597,7 +597,399 @@ def test_rule_one_keeps_the_higher_published_pka():
     assert S["ARGININE"].pkas == (2.18, 9.09, 13.8)
 
 
-@pytest.mark.parametrize("name", ["Tris-Biphenyl Triazine", "Soda Water", "Cream Soda Flavor"])
+# ---------------------------------------------------------------------------
+# Raw materials read as sold (openmix.raw_material). A hydrate or a stated
+# strength is converted to the substance it delivers, and the water it carries
+# joins the water phase. Each case is checked against the same formula written
+# on an active, anhydrous basis, so the expected pH needs no reference value.
+# ---------------------------------------------------------------------------
+
+
+def _anhydrous_share(formula: str, waters: float) -> float:
+    from openmix.knowledge.atomic_weights import molar_mass
+
+    anhydrous = molar_mass(formula)
+    return anhydrous / (anhydrous + waters * molar_mass("H2O"))
+
+
+def test_a_salt_named_as_its_hydrate_is_modelled_not_blocked():
+    """Sodium citrate is usually sold as the dihydrate, and under that name it
+    blocked the solve as an unmodelled base."""
+    share = _anhydrous_share("C6H5Na3O7", 2)
+    as_sold = solve_ph([("Water", 95.0), ("Citric Acid", 1.0), ("Sodium Citrate Dihydrate", 4.0)])
+    active = solve_ph([
+        ("Water", 95.0 + 4.0 * (1 - share)), ("Citric Acid", 1.0), ("Sodium Citrate", 4.0 * share),
+    ])
+    assert as_sold.solved
+    assert as_sold.ph == pytest.approx(active.ph, abs=1e-9)
+    assert as_sold.water_phase_pct == pytest.approx(95.0 + 4.0 * (1 - share))
+    assert as_sold.carried_water_pct == pytest.approx(4.0 * (1 - share))
+
+
+def test_an_acid_named_as_its_hydrate_delivers_its_anhydrous_share():
+    share = _anhydrous_share("C6H8O7", 1)
+    as_sold = solve_ph([("Water", 98.0), ("Citric Acid Monohydrate", 2.0)])
+    active = solve_ph([("Water", 98.0 + 2.0 * (1 - share)), ("Citric Acid", 2.0 * share)])
+    assert as_sold.ph == pytest.approx(active.ph, abs=1e-9)
+    assert any(r.startswith("Citric Acid Monohydrate 2%") for r in as_sold.read_as)
+    assert "Read as sold" in str(as_sold)
+
+
+def test_an_aqueous_solution_delivers_its_strength_and_its_water():
+    """Sodium hydroxide named as a 50% solution blocked the solve."""
+    as_sold = solve_ph([
+        ("Water", 89.0), ("Glycolic Acid", 10.0), ("Sodium Hydroxide (50% solution)", 1.0),
+    ])
+    active = solve_ph([("Water", 89.5), ("Glycolic Acid", 10.0), ("Sodium Hydroxide", 0.5)])
+    assert as_sold.solved
+    assert as_sold.ph == pytest.approx(active.ph, abs=1e-9)
+
+
+def test_an_acid_without_its_carrier_is_read_with_the_rest_as_water():
+    """Water is the reading that keeps the computed pH an upper bound."""
+    result = solve_ph([("Water", 90.0), ("Glycolic Acid 70%", 10.0)])
+    assert result.ph == pytest.approx(solve_ph([("Water", 93.0), ("Glycolic Acid", 7.0)]).ph, abs=1e-9)
+    assert any("Glycolic Acid 70% (3%)" in w and "; counted as water" in w for w in result.warnings)
+    assert result.read_as == ("Glycolic Acid 70% 10% as 7% Glycolic Acid and 3% not stated",)
+
+
+def test_the_unstated_rest_of_a_base_faces_the_base_guard():
+    """Commercial 85% triethanolamine is made up with diethanolamine."""
+    doubtful = solve_ph([("Water", 90.0), ("Glycolic Acid", 5.0), ("Triethanolamine 85%", 5.0)])
+    assert doubtful.reason == "unmodelled_base"
+    assert doubtful.blocked_by == ("rest of Triethanolamine 85%",)
+    negligible = solve_ph([("Water", 94.5), ("Glycolic Acid", 5.0), ("Sodium Benzoate 99%", 0.5)])
+    assert negligible.solved
+    assert negligible.bounded_unknowns == ("rest of Sodium Benzoate 99%",)
+    assert 0 < negligible.unknown_base_shift <= UNMODELLED_BASE_MAX_SHIFT
+
+
+def test_a_base_whose_form_cannot_be_read_blocks_like_any_unmodelled_base():
+    """Named "in Water", it was counted as water, a base hidden in the water
+    phase."""
+    result = solve_ph([("Water", 90.0), ("Glycolic Acid", 9.0), ("Sodium Hydroxide in Water", 1.0)])
+    assert not result.solved
+    assert result.reason == "unmodelled_base"
+    assert result.blocked_by == ("Sodium Hydroxide in Water",)
+    assert "Sodium Hydroxide in Water (solution stated without its strength)" in str(result)
+
+
+def test_a_free_acid_whose_form_cannot_be_read_is_left_out_and_said_so():
+    """More acid can only lower the pH, so the bound holds."""
+    result = solve_ph([("Water", 90.0), ("Glycolic Acid", 2.0), ("Citric Acid Hydrate", 1.0)])
+    assert result.ph == pytest.approx(solve_ph([("Water", 91.0), ("Glycolic Acid", 2.0)]).ph)
+    assert result.species == ("Glycolic Acid",)
+    assert any("Citric Acid Hydrate" in w and "left out" in w for w in result.warnings)
+
+
+def test_a_solution_listed_qs_is_an_adjustment_by_its_substance():
+    check = check_declared_ph(
+        [("Water", 90.0), ("Glycolic Acid", 10.0), ("Sodium Hydroxide (50% solution) q.s.", 0.0)],
+        3.8,
+    )
+    assert check.verdict == "adjusted"
+    assert check.base == "Sodium Hydroxide"
+    assert check.base_to_reach is not None
+
+
+def test_the_caller_vouching_for_a_name_wins_over_reading_it():
+    result = solve_ph(
+        [("Water", 95.0), ("Citric Acid", 1.0), ("Sodium Citrate Dihydrate", 4.0)],
+        assume_inert=["Sodium Citrate Dihydrate"],
+    )
+    assert result.assumed_inert == ("Sodium Citrate Dihydrate",)
+    assert result.carried_water_pct == 0
+
+
+def test_a_formula_with_nothing_to_read_reports_no_carried_water():
+    result = solve_ph(GLYCOLIC_IN_WATER)
+    assert result.carried_water_pct == 0
+    assert result.read_as == ()
+    assert "Read as sold" not in str(result)
+
+
+def test_a_solution_of_an_unmodelled_base_blocks_rather_than_counting_as_water():
+    result = solve_ph([("Water", 88.0), ("Glycolic Acid", 9.0), ("Calcium Lactate (30% in Water)", 3.0)])
+    assert not result.solved
+    assert result.blocked_by == ("Calcium Lactate (30% in Water)",)
+
+
+def test_a_solution_of_an_unmodelled_non_base_contributes_only_its_water():
+    base = [("Water", 85.0), ("Glycolic Acid", 5.0)]
+    result = solve_ph([*base, ("Rose Extract (10% in Water)", 10.0)])
+    assert result.water_phase_pct == pytest.approx(85.0 + 9.0)
+    assert result.ph == pytest.approx(solve_ph([("Water", 94.0), ("Glycolic Acid", 5.0)]).ph, abs=1e-9)
+    assert not any("counted as water" in w for w in result.warnings)
+
+
+@pytest.mark.parametrize("name", [
+    "Water (and) Sodium Lactate", "Sodium Lactate, Water", "Sodium Hydroxide (50%), Water",
+    "Sodium Citrate Dihydrate (12% water)", "Sodium Hydroxide in Rose Water",
+])
+def test_a_base_beside_the_word_water_is_not_a_botanical_water(name):
+    result = solve_ph([("Water", 85.0), ("Glycolic Acid", 5.0), (name, 10.0)])
+    assert result.reason == "unmodelled_base"
+    assert result.blocked_by == (name,)
+
+
+@pytest.mark.parametrize("name", ["Lactic Acid (30% in Sodium Lactate)", "Salicylic Acid (20% in Triethanolamine)"])
+def test_a_base_named_as_the_carrier_of_an_acid_is_not_dropped(name):
+    result = solve_ph([("Water", 85.0), ("Glycolic Acid", 5.0), (name, 10.0)])
+    assert result.reason == "unmodelled_base"
+    assert result.blocked_by == (name,)
+
+
+@pytest.mark.parametrize("name", [
+    "Sodium Phosphate Heptahydrate", "Sodium Phosphate Dodecahydrate", "Sodium Phosphate Dihydrate",
+    "Potassium Phosphate Trihydrate", "Sodium Phosphate Anhydrous", "Potassium Phosphate, Anhydrous",
+    "Sodium Phosphate (10% solution)", "Sodium Phosphate 100%",
+])
+def test_a_form_of_a_name_several_salts_share_is_not_read_as_the_first(name):
+    """PubChem gives "sodium phosphate heptahydrate" and "sodium phosphate,
+    anhydrous" as tribasic salts (CID 19693337 and 24243), not the monobasic
+    one the bare name is read as here."""
+    assert solve_ph([("Water", 90.0), ("Citric Acid", 1.0), (name, 9.0)]).reason == "unmodelled_base"
+    specific = solve_ph([("Water", 90.0), ("Citric Acid", 1.0), ("Monosodium Phosphate Monohydrate", 9.0)])
+    assert specific.solved
+
+
+@pytest.mark.parametrize("name", [
+    "Green Tea Extract in Water", "Aloe Barbadensis Leaf Juice (Aqueous)", "Rose Extract Solution",
+])
+def test_a_solution_of_unknown_strength_counts_as_water_with_a_caveat(name):
+    """Dropping its water concentrates the acid and reads the pH low."""
+    result = solve_ph([("Water", 30.0), ("Glycolic Acid", 5.0), (name, 65.0)])
+    assert result.water_phase_pct == pytest.approx(95.0)
+    assert any(name in w and "counted as water" in w for w in result.warnings)
+
+
+def test_an_acid_solution_of_unknown_strength_leaves_its_water_in():
+    result = solve_ph([("Water", 60.0), ("Glycolic Acid", 5.0), ("Citric Acid Solution", 35.0)])
+    assert result.water_phase_pct == pytest.approx(95.0)
+    assert result.species == ("Glycolic Acid",)
+    assert any("Citric Acid Solution" in w and "left out" in w for w in result.warnings)
+
+
+def test_a_neutral_salt_is_not_a_free_acid():
+    assert not S["SODIUM CHLORIDE"].is_free_acid
+    assert not S["SODIUM HYDROXIDE"].is_free_acid
+    assert S["CITRIC ACID"].is_free_acid
+    assert S["HYDROCHLORIC ACID"].is_free_acid
+
+
+def test_a_neutral_salt_of_unknown_dose_is_not_called_a_free_acid():
+    result = solve_ph([("Water", 90.0), ("Glycolic Acid", 5.0), ("Calcium Chloride Hydrate", 5.0)])
+    assert result.reason == "unmodelled_base"
+    assert result.blocked_by == ("Calcium Chloride Hydrate",)
+
+
+def test_a_solution_in_another_solvent_adds_no_water():
+    result = solve_ph([("Water", 80.0), ("Glycolic Acid", 5.0), ("Salicylic Acid Solution (20% in Alcohol)", 15.0)])
+    assert result.water_phase_pct == pytest.approx(80.0)
+    assert result.carried_water_pct == 0
+
+
+def test_the_bound_covers_both_readings_of_the_open_water():
+    """Undiluted, this citrate buffer is past the Davies range and the ideal
+    value (5.85) is its bound; diluted, it is inside the range and reads 5.26."""
+    buffer = [("Water", 50.0), ("Citric Acid", 0.4), ("Sodium Citrate", 1.35)]
+    dry = check_declared_ph(buffer, 6.0)
+    check = check_declared_ph([*buffer, ("Rose Extract Solution", 40.0)], 6.0)
+    assert dry.verdict == check.verdict == "consistent"
+    assert check.bound_ph >= dry.bound_ph
+    assert any("exceeds the Davies range" in w for w in check.solution.warnings)
+
+
+@pytest.mark.parametrize("formula", [
+    [("Sodium Hydroxide", 0.5), ("Polymer Solution", 99.5)],
+    [("Triethanolamine", 10.0), ("Retinol Solution", 90.0)],
+])
+def test_a_formula_whose_only_water_is_left_open_is_refused(formula):
+    """The less water there is, the higher a basic formula's pH, without end."""
+    result = solve_ph(formula)
+    assert result.reason == "no_water"
+    assert formula[1][0] in str(result)
+
+
+@pytest.mark.parametrize("name", [
+    "Retinol Solution", "Retinol 10% Solution", "Salicylic Acid Solution 20% (Alcohol)",
+    "Menthol 10% Solution, Alcohol", "Sorbitol 68-72%", "Citric Acid Hydrate",
+])
+def test_only_a_name_that_says_water_adds_water_to_a_basic_formula(name):
+    basic = [("Water", 20.0), ("Sodium Hydroxide", 0.5)]
+    result = solve_ph([*basic, (name, 75.0)])
+    assert result.ph == pytest.approx(solve_ph(basic).ph)
+    assert any(name in w and "not counted as water" in w for w in result.warnings)
+    stated = solve_ph([*basic, ("Retinol 10% in Water", 75.0)])
+    assert stated.ph == pytest.approx(solve_ph([("Water", 87.5), ("Sodium Hydroxide", 0.5)]).ph)
+
+
+@pytest.mark.parametrize("name", ["Dextrose \u00b7 H2O", "Na2SO4 x 10 H2O"])
+def test_a_hydrate_written_as_a_formula_is_not_a_botanical_water(name):
+    basic = [("Water", 60.0), ("Sodium Hydroxide", 0.3)]
+    result = solve_ph([*basic, (name, 20.0)])
+    assert result.water_phase_pct == pytest.approx(60.0)
+
+
+def test_a_qs_dose_is_given_only_for_a_base_the_name_identifies():
+    formula = [("Water", 90.0), ("Glycolic Acid", 5.0)]
+    for name in ("Sodium Phosphate Heptahydrate q.s.", "Sodium Chloride Solution q.s.",
+                 "Lactic Acid (30% in Sodium Lactate) q.s."):
+        check = check_declared_ph([*formula, (name, 0.0)], 2.5)
+        assert check.verdict == "adjusted"
+        assert check.base_to_reach is None, name
+    named = check_declared_ph([*formula, ("Sodium Hydroxide Solution q.s.", 0.0)], 2.5)
+    assert named.base == "Sodium Hydroxide" and named.base_to_reach is not None
+
+
+def test_vouching_for_a_solution_keeps_the_water_it_names():
+    name = "Cocamidopropyl Betaine (30% in Water)"
+    result = solve_ph([("Water", 60.0), ("Glycolic Acid", 5.0), (name, 30.0)], assume_inert=[name])
+    assert result.assumed_inert == (name,)
+    assert result.water_phase_pct == pytest.approx(60.0 + 21.0)
+
+
+def test_water_a_name_leaves_open_is_read_whichever_way_keeps_the_ph_high():
+    """Water dilutes an acidic formula up and a basic one down, so neither
+    counting it nor dropping it is safe for both."""
+    acidic = [("Water", 35.0), ("Glycolic Acid", 5.0)]
+    basic = [("Water", 35.0), ("Sodium Hydroxide", 0.5)]
+    for name in ("Retinol Solution", "Citric Acid Solution", "Citric Acid (1% in Rose Water)"):
+        wet = solve_ph([("Water", 95.0), ("Glycolic Acid", 5.0)])
+        assert solve_ph([*acidic, (name, 60.0)]).ph == pytest.approx(wet.ph), name
+        assert solve_ph([*basic, (name, 60.0)]).ph == pytest.approx(solve_ph(basic).ph), name
+
+
+@pytest.mark.parametrize("background", [
+    [("Water", 20.0), ("Glycolic Acid", 5.0)],
+    [("Water", 20.0), ("Citric Acid", 1.0), ("Sodium Citrate", 4.0)],
+    [("Water", 20.0), ("Sodium Hydroxide", 0.5)],
+    [("Water", 20.0), ("Triethanolamine", 2.0), ("Glycolic Acid", 0.5)],
+    [("Water", 20.0), ("Salicylic Acid", 2.0), ("Sodium Benzoate", 1.0)],
+], ids=["acid", "buffer", "base", "amine", "saturated"])
+def test_no_amount_of_the_water_left_open_gives_a_higher_ph(background):
+    """The solver tries none and all of it. Here nothing in between lies above."""
+    result = solve_ph([*background, ("Retinol Solution", 70.0)])
+    for share in range(11):
+        water = background[0][1] + 7.0 * share
+        assert solve_ph([("Water", water), *background[1:]]).ph <= result.ph + 1e-9
+
+
+@pytest.mark.parametrize("name", [
+    "Rosa Damascena Flower Water (90% in Water)", "Aloe Barbadensis Leaf Juice (50% in Water)",
+    "Coconut Water 50% Solution",
+])
+def test_a_diluted_botanical_water_is_still_all_water(name):
+    result = solve_ph([("Water", 10.0), ("Glycolic Acid", 7.0), (name, 80.0)])
+    assert result.water_phase_pct == pytest.approx(90.0)
+    assert any(name in w and "counted as water" in w for w in result.warnings)
+
+
+@pytest.mark.parametrize("name", [
+    "Ethanol (70% in Water)", "Glycerin (50% in Water)", "Alcohol 95%",
+    "Salicylic Acid (20% in Alcohol)",
+])
+def test_a_cosolvent_is_flagged_however_its_name_is_written(name):
+    result = solve_ph([("Water", 60.0), ("Glycolic Acid", 7.0), (name, 30.0)])
+    assert any("cosolvents present" in w for w in result.warnings)
+
+
+@pytest.mark.parametrize("name", [
+    "Salicylic Acid (30% in TEA)", "Lactic Acid (20% in Lactate Buffer)", "Salicylic Acid (30% TEA solution)",
+    "Citric Acid (1% in Water and TEA)", "Malic Acid (30% in TEA)", "Citric Acid (10% in Buffered Water)",
+])
+def test_an_acid_is_left_out_only_when_its_carrier_is_known_not_to_be_a_base(name):
+    result = solve_ph([("Water", 85.0), ("Glycolic Acid", 5.0), (name, 5.0)])
+    assert result.reason == "unmodelled_base"
+    assert result.blocked_by == (name,)
+
+
+def test_the_name_a_refusal_gives_can_be_vouched_for():
+    formula = [("Water", 90.0), ("Glycolic Acid", 5.0), ("Triethanolamine 85%", 5.0)]
+    refused = solve_ph(formula)
+    vouched = solve_ph(formula, assume_inert=refused.blocked_by)
+    assert vouched.solved
+    assert vouched.assumed_inert == refused.blocked_by
+    assert "Triethanolamine" in vouched.species
+
+
+@pytest.mark.parametrize("name, water", [
+    ("Salicylic Acid (20% in Water)", 24.0), ("Salicylic Acid (20% solution)", 0.0),
+    ("Retinol (20% solution)", 0.0), ("Retinol Solution", 0.0),
+])
+def test_an_oil_phase_row_adds_only_the_water_its_name_states(name, water):
+    result = solve_ph([
+        {"inci_name": "Water", "percentage": 60.0}, {"inci_name": "Glycolic Acid", "percentage": 5.0},
+        {"inci_name": name, "percentage": 30.0, "phase": "oil"},
+    ])
+    assert result.species == ("Glycolic Acid",)
+    assert result.water_phase_pct == pytest.approx(60.0 + water)
+
+
+def test_a_standard_buffer_weighed_out_from_a_hydrate():
+    """The NBS 0.025 m equimolal phosphate buffer, pH(S) 6.865 (above), made
+    with disodium phosphate heptahydrate. Molar masses 136.09 and 268.07 are
+    the CRC Handbook's (86th ed.); per kg of water, 0.025 mol of the
+    heptahydrate brings 3.15 g. Read as anhydrous it would solve 0.23 higher."""
+    salt, hydrate = 0.025 * 136.09, 0.025 * 268.07
+    water = 1000.0 - 0.025 * 7 * 18.015
+    total = salt + hydrate + water
+    result = solve_ph([
+        ("Water", 100 * water / total),
+        ("Potassium Phosphate", 100 * salt / total),
+        ("Disodium Phosphate Heptahydrate", 100 * hydrate / total),
+    ])
+    assert result.ph == pytest.approx(6.865, abs=STANDARDS_TOLERANCE)
+
+
+# Ways to write a raw material, by what the name says the rest of it is.
+_SAYS_WATER = [
+    " ({p}% solution)", " Solution {p}%", " ({p}% aq.)", " {p}% in Water", " in Water ({p}%)",
+    " {p}% in Water (w/w)", " ({p}% in DI Water)", " ({p}% in Deionised Water)", " ({p}%), Water",
+    " ({p}% in RO Water)", " ({p}% in H2O)", " {p}% in Rose Water", " ({p}% in Water/Alcohol)",
+]
+_SAYS_NOTHING = [" {p}%", " ({p}%)", " {p}% w/w"]
+_SAYS_NO_DOSE = [
+    " in Water", " Solution", " (Aqueous)", " (and) Water", " (<{p}%)", " 5-{p}%", " (\u2264{p}% solution)",
+]
+
+
+@pytest.mark.parametrize("background", [
+    [("Water", 70.0), ("Glycolic Acid", 6.0)],
+    [("Water", 70.0), ("Citric Acid", 1.0), ("Sodium Citrate", 3.0)],
+    [("Water", 20.0), ("Lactic Acid", 2.0), ("Sodium Lactate", 1.0)],
+    [("Water", 40.0), ("Triethanolamine", 2.0), ("Glycolic Acid", 0.5)],
+], ids=["acid", "buffer", "little water", "basic"])
+@pytest.mark.parametrize("substance, strength", [
+    ("Sodium Hydroxide", 0.50), ("Sodium Lactate", 0.60), ("Sodium Citrate", 0.40),
+    ("Triethanolamine", 0.85), ("Lactic Acid", 0.88), ("Glycolic Acid", 0.70),
+])
+def test_no_spelling_reads_below_the_formula_written_out(substance, strength, background):
+    """The bound may be loose, or refused; it may not lie below any formula the
+    name can stand for. A base whose name leaves the rest open can be all base,
+    and a name that gives no dose can mean a weak solution or a strong one."""
+    is_base = S[substance.upper()].base_equivalents > 0
+    readings = [(way, [(strength, "Water")]) for way in _SAYS_WATER]
+    readings += [(way, [(strength, "Water"), (1.0 if is_base else strength, "Water")]) for way in _SAYS_NOTHING]
+    readings += [(way, [(s, "Water") for s in (0.05, strength)]) for way in _SAYS_NO_DOSE]
+    solved = 0
+    for way, meanings in readings:
+        name = substance + way.format(p=f"{100 * strength:g}")
+        for dose in (0.05, 15.0):
+            as_sold = solve_ph([*background, (name, dose)])
+            if not as_sold.solved:
+                continue
+            solved += 1
+            for share, rest in meanings:
+                truth = solve_ph([*background, (substance, dose * share), (rest, dose * (1 - share))])
+                if truth.solved:
+                    assert as_sold.ph + as_sold.unknown_base_shift >= truth.ph - 1e-9, (name, dose, share)
+    assert solved >= 8  # refusals alone do not pass this
+
+
+@pytest.mark.parametrize("name", [
+    "Tris-Biphenyl Triazine", "Tris Biphenyl Triazine", "Soda Water", "Cream Soda Flavor",
+])
 def test_the_alkali_names_do_not_catch_a_uv_filter_or_a_drink(name):
     assert solve_ph([("Water", 90.0), ("Citric Acid", 5.0), (name, 5.0)]).solved
 
@@ -610,7 +1002,7 @@ def test_every_base_in_the_table_is_caught_by_the_guard_under_each_of_its_names(
 
 
 @pytest.mark.parametrize("trade_name, name", [
-    ("NaOH", "Sodium Hydroxide"), ("Caustic Soda", "Sodium Hydroxide"),
+    ("NaOH", "Sodium Hydroxide"), ("Caustic Soda (50% solution)", "Sodium Hydroxide (50% solution)"),
     ("Lye", "Sodium Hydroxide"), ("KOH", "Potassium Hydroxide"), ("Caustic Potash", "Potassium Hydroxide"),
 ])
 def test_the_alkalis_are_known_by_their_trade_names(trade_name, name):
