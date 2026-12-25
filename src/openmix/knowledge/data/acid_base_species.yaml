@@ -294,10 +294,13 @@
 - name: Sodium Hydroxide
   formula: NaOH
   spectators: [1]
+  aliases: [NaOH, Caustic Soda, Lye]
+  note: Lye can also mean potassium hydroxide; read as sodium hydroxide, the more base per gram.
 
 - name: Potassium Hydroxide
   formula: KOH
   spectators: [1]
+  aliases: [KOH, Caustic Potash]
 
 - name: Triethanolamine
   formula: C6H15NO3
