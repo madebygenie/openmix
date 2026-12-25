@@ -14,6 +14,7 @@ from openmix.mixture_ph import (
     DAVIES_MAX_IONIC_STRENGTH,
     PKW_25C,
     UNMODELLED_BASE_MAX_SHIFT,
+    _PLAUSIBLE_BASE,
     check_declared_ph,
     equilibrium_ph,
     load_species,
@@ -594,3 +595,24 @@ def test_rule_one_keeps_the_higher_published_pka():
     """Lower published alternatives are recorded in the notes, not used."""
     assert S["SORBIC ACID"].pkas == (4.76,)
     assert S["ARGININE"].pkas == (2.18, 9.09, 13.8)
+
+
+@pytest.mark.parametrize("name", ["Tris-Biphenyl Triazine", "Soda Water", "Cream Soda Flavor"])
+def test_the_alkali_names_do_not_catch_a_uv_filter_or_a_drink(name):
+    assert solve_ph([("Water", 90.0), ("Citric Acid", 5.0), (name, 5.0)]).solved
+
+
+def test_every_base_in_the_table_is_caught_by_the_guard_under_each_of_its_names():
+    """So a base whose dose cannot be read is refused, whatever it is called."""
+    for name, species in S.items():
+        if species.base_equivalents > 0:
+            assert _PLAUSIBLE_BASE.search(name), name
+
+
+@pytest.mark.parametrize("trade_name, name", [
+    ("NaOH", "Sodium Hydroxide"), ("Caustic Soda", "Sodium Hydroxide"),
+    ("Lye", "Sodium Hydroxide"), ("KOH", "Potassium Hydroxide"), ("Caustic Potash", "Potassium Hydroxide"),
+])
+def test_the_alkalis_are_known_by_their_trade_names(trade_name, name):
+    formula = [("Water", 90.0), ("Glycolic Acid", 9.0)]
+    assert solve_ph([*formula, (trade_name, 1.0)]).ph == solve_ph([*formula, (name, 1.0)]).ph

@@ -168,10 +168,12 @@ COSOLVENT_NAMES = frozenset({
 # It is still a name heuristic and cannot see a base sold under a name that
 # carries none of these words.
 _PLAUSIBLE_BASE = re.compile(
-    # cations, and the amine-salt prefixes of INCI names
+    # cations, trade names of the alkalis, and the amine-salt prefixes of INCI
     r"\b(SODIUM|POTASSIUM|LITHIUM|AMMONIUM|CALCIUM|MAGNESIUM|ZINC|ALUMINUM|"
     r"ALUMINIUM|FERROUS|FERRIC|IRON|COPPER|CUPRIC|MANGANESE|CHOLINE|"
     r"(DI|TRI|TETRA|PENTA|HEXA)(SODIUM|POTASSIUM))\b"
+    r"|\b(NAOH|KOH|CAUSTIC|LYE|POTASH|TROMETAMOL)\b|\bTRIS\b(?![- ]BIPHENYL)"
+    r"|(?<!CREAM )\bSODA\b(?! WATER)"
     r"|\b(TEA|MEA|DEA|TIPA|MIPA|AMP)-|\bDIMETHYL MEA\b|\bTROLAMINE\b|CHLORHEXIDINE"
     # basic anions and acid salts
     r"|HYDROXIDE|\bOXIDE\b|CARBONATE|PHOSPHATE|BORATE|BORAX|SILICATE|TARTRATE"
