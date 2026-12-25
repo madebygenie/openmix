@@ -62,11 +62,13 @@ solubility (the neutral form); the rest is solid and holds no charge.
 
 LIMITS (stated, not hidden)
 
-  * Davies activity is valid to an ionic strength of about 0.5 mol/kg. Above
-    that the result carries a warning, and the reachability verdict uses the
-    higher of the ideal and Davies values. For amine (cationic-acid) buffers
-    the ideal value reads below the Davies one, so that fallback adds no margin
-    there, and the Davies value itself reads up to 0.026 low in measured
+  * Davies activity is usually taken as valid to an ionic strength of about
+    0.5 mol/kg, but in phosphate buffers it passes 0.05 high between 0.13 and
+    0.2 mol/kg and reaches 0.15 at 0.45 (tests/test_mixture_ph_phosphate.py).
+    Above 0.5 the result carries a warning, and the reachability verdict uses
+    the higher of the ideal and Davies values. For amine (cationic-acid)
+    buffers the ideal value reads below the Davies one, so that fallback adds
+    no margin there, and the Davies value itself reads up to 0.026 low in measured
     ammonia buffers (tests/test_mixture_ph.py).
   * Salts that are neither modelled nor flagged by the base guard (sea salt,
     quaternary ammonium chlorides) are not counted toward ionic strength. In
