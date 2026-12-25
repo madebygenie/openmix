@@ -13,7 +13,7 @@ Created by [Vijay Krishnan](https://github.com/vijayvkrishnan) · Developed at [
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![CI](https://github.com/madebygenie/openmix/actions/workflows/ci.yml/badge.svg)](https://github.com/madebygenie/openmix/actions)
-[![Tests](https://img.shields.io/badge/Tests-424%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-617-brightgreen.svg)](tests/)
 [![Rules](https://img.shields.io/badge/Knowledge-273%20rules%2C%206%20domains-orange.svg)](src/openmix/knowledge/data/)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/madebygenie/openmix/blob/main/notebooks/tutorial.ipynb)
 
@@ -178,7 +178,7 @@ Mixture pH (charge balance, Davies activity): 2.33
 | Saturated salicylic acid, reference pH 2.4 (Merck Index) | 2.44 |
 | Saturated benzoic acid, reference pH 2.8 at 25 °C (Merck Index) | 2.88, reads 0.08 high (not explained) |
 
-**Limits.** Davies activity is valid to an ionic strength of about 0.5 mol/kg; above it the result is flagged and the verdict uses the higher of the Davies and ideal values. That fallback adds no margin for amine (cationic-acid) buffers such as tromethamine or triethanolamine, where the ideal value reads below the Davies one. Salts the solver does not recognise and that carry no basic marker (sea salt, quaternary ammonium chlorides) are not counted toward ionic strength; in an amine buffer added ionic strength raises the pH, so the computed value can read low (by 0.03 to 0.05 for 3% sodium chloride in a triethanolamine or tromethamine buffer). `activity="ideal"` is available and reads 0.17 to 0.35 pH high on the standards. Constants are for 25 °C in pure water; cosolvents are flagged, not corrected. No metal complexation, no cation hydrolysis, no CO2 exchange with air. Doses are read on an active, anhydrous basis. Botanical waters (hydrosols) and juices count as water; the acids, salts or alcohol they carry are not modelled. The base guard is a name heuristic and cannot see a base sold under a name with no basic marker in it.
+**Limits.** Davies activity is valid to an ionic strength of about 0.5 mol/kg; above it the result is flagged and the verdict uses the higher of the Davies and ideal values. That fallback adds no margin for amine (cationic-acid) buffers such as tromethamine or triethanolamine, where the ideal value reads below the Davies one. Salts the solver does not recognise and that carry no basic marker (sea salt, quaternary ammonium chlorides) are not counted toward ionic strength; in an amine buffer added ionic strength raises the pH, so the computed value can read low (by 0.03 to 0.05 for 3% sodium chloride in a triethanolamine or tromethamine buffer). `activity="ideal"` is available and reads 0.17 to 0.35 pH high on the standards. Constants are for 25 °C in pure water; cosolvents are flagged, not corrected. No metal complexation, no cation hydrolysis, no CO2 exchange with air. Doses are read as sold when the name says how: a hydrate ("Sodium Citrate Dihydrate") or a strength ("Sodium Hydroxide (50% in Water)") delivers the substance it names, and the water it carries joins the water phase. Where the name leaves the dose open ("Sodium Hydroxide Solution", or the other 15% of "Triethanolamine 85%"), a base blocks the solve unless its dose is too small to matter; an acid with no stated strength is left out with a warning, or blocks too when its carrier could be a base; and a rest that may be water ("50% solution" does not say in what) is counted in full or not at all, whichever gives the higher pH. Any other name is read as the pure, anhydrous substance, so an acid entered by its bare name at the weight of a solution reads low. Botanical waters (hydrosols) and juices count as water; the acids, salts or alcohol they carry are not modelled. The base guard is a name heuristic and cannot see a base sold under a name with no basic marker in it.
 
 <a id="dose-basis"></a>
 
@@ -835,6 +835,7 @@ openmix/
     schema.py               # Formula, Ingredient, ValidationReport
     score.py                # Heuristic stability scoring (5 sub-scores)
     mixture_ph.py           # Mixture pH by charge balance; declared-pH reachability
+    raw_material.py         # What a raw material's name says it delivers (hydrates, solutions)
     dose_basis.py           # Salt/ester dose to elemental or vitamin-activity basis
     discover.py             # Hypothesis-driven rule discovery from data
     analysis.py             # Post-experiment insight extraction
@@ -858,7 +859,7 @@ openmix/
                             #   42 acid-base species, 46 dose conversions
     cli/                    # CLI: discourse, observe, validate, ph, dose, run, memory, demo
   experiments/              # YAML experiment definitions
-  tests/                    # 424 tests
+  tests/                    # 617 tests
   docs/                     # FormulaBench spec, roadmap
 ```
 

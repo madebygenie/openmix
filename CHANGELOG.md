@@ -4,6 +4,62 @@ Notable changes to OpenMix. Versions follow [semantic versioning](https://semver
 before 1.0, a minor version may change public APIs. Releases before 0.4.0 are
 recorded in the git history.
 
+## [Unreleased]
+
+The pH solver reads a raw material's name for the form it is sold in, and
+counts the water that form carries.
+
+### Added
+
+- `openmix.raw_material`: `read_form` reads the form a raw material's name
+  states: a hydrate (hemihydrate to dodecahydrate), "anhydrous", a strength
+  ("70%", "50% w/w"), and whether the rest is water ("aqueous", "aq.", "in
+  water"). "Solution" alone says it is dissolved and not in what.
+  `RawMaterialForm.split` gives what a dose
+  delivers: the substance, its water of crystallisation (from the anhydrous
+  formula and the CIAAW atomic weights) and its carrier water. A form that
+  gives no dose sets `problem` and leaves the strength and water count empty:
+  "hydrate" with no count, a solution with no strength, a strength given as a
+  limit, a range or by volume, a carrier other than plain water. Nothing is
+  inferred from how a raw material is usually sold.
+
+### Changed
+
+- `solve_ph` and `check_declared_ph` read those names. "Sodium Citrate
+  Dihydrate" and "Sodium Hydroxide (50% in Water)" are modelled at the dose
+  they deliver, where before they blocked the solve as unmodelled bases, and
+  the water they carry joins the water phase. `PHSolution` reports
+  `water_phase_pct`, `carried_water_pct` and `read_as`.
+- A base or salt whose name leaves its dose open is an unmodelled base, and so
+  is the unnamed rest of "Triethanolamine 85%", which may be another amine. A
+  refusal says what could not be read. A free acid whose dose cannot be read
+  is left out with a warning, or refused when its carrier could be a base.
+- Where a name leaves open how much of a row is water ("Citric Acid
+  Solution", the rest of "Glycolic Acid 70%" or of a "50% solution"), the
+  solver tries none and all of it, takes the higher pH and says which. The
+  bound `check_declared_ph` uses covers both. If the formula has no other
+  water, the solver refuses.
+- A solution of something the solver does not model adds the water its name
+  states ("Rose Extract (10% in Water)" at 10% adds 9%). Before, it added its
+  whole weight if its name had a word for water in it, and nothing otherwise.
+  Botanical waters and juices still count in full.
+- A q.s. dose is estimated only for a base the name identifies.
+- "Sodium Phosphate" and "Potassium Phosphate" with a hydrate, "anhydrous" or
+  a strength are refused: several salts go by those names. "Disodium Phosphate
+  Heptahydrate" is read.
+- The cosolvent warning covers names that state a strength or a carrier
+  ("Ethanol (70% in Water)", "Salicylic Acid (20% in Alcohol)").
+
+### Fixed
+
+- An ingredient with the word "water" in its name was counted as a botanical
+  water before the base guard saw it, so the base in "Sodium Hydroxide in
+  Water" or "Water (and) Sodium Lactate" went unseen and the computed pH was
+  too low. The guard now comes first.
+- Sodium and potassium hydroxide listed as NaOH, caustic soda, lye, KOH or
+  caustic potash were neither modelled nor flagged, so the computed pH was
+  too low. They are now modelled.
+
 ## [0.4.0] - 2026-11-01
 
 The deterministic physics layer grows two tools that compute what a formula
@@ -75,4 +131,4 @@ states: its pH, and the elemental or vitamin dose its ingredients deliver.
   row, by 0.03 to 0.20, across pH 2.2 to 8.0.
 - Saturated salicylic acid (Merck Index, pH 2.4): 2.44. Saturated benzoic
   acid (Merck Index, pH 2.8 at 25 C): 2.88, 0.08 high and not explained.
-- Test suite: 197 to 424 tests.
+- Test suite: 197 to 426 tests.
