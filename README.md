@@ -13,7 +13,7 @@ Created by [Vijay Krishnan](https://github.com/vijayvkrishnan) · Developed at [
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![CI](https://github.com/madebygenie/openmix/actions/workflows/ci.yml/badge.svg)](https://github.com/madebygenie/openmix/actions)
-[![Tests](https://img.shields.io/badge/Tests-617-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-685-brightgreen.svg)](tests/)
 [![Rules](https://img.shields.io/badge/Knowledge-273%20rules%2C%206%20domains-orange.svg)](src/openmix/knowledge/data/)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/madebygenie/openmix/blob/main/notebooks/tutorial.ipynb)
 
@@ -859,7 +859,7 @@ openmix/
                             #   42 acid-base species, 46 dose conversions
     cli/                    # CLI: discourse, observe, validate, ph, dose, run, memory, demo
   experiments/              # YAML experiment definitions
-  tests/                    # 617 tests
+  tests/                    # 685 tests
   docs/                     # FormulaBench spec, roadmap
 ```
 

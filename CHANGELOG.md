@@ -59,6 +59,16 @@ counts the water that form carries.
 - Sodium and potassium hydroxide listed as NaOH, caustic soda, lye, KOH or
   caustic potash were neither modelled nor flagged, so the computed pH was
   too low. They are now modelled.
+- "TEA" was seen as a base only before a hyphen ("TEA-Lactate"). As a whole
+  name, with a strength, in a carrier or in a list ("TEA 85%", "Water (and)
+  TEA") it went unseen and the computed pH was too low. It now blocks the
+  solve, and "TEA q.s." counts as a pH adjuster. The same goes for MEA, DEA,
+  TIPA, MIPA and AMP. After another word it is still not seen ("Carbomer
+  TEA"), because "Green Tea" and "Cocamide MEA" look the same.
+- As a result, a row where "Tea" stands without a word that marks it as the
+  plant is refused, such as "Tea", "Tea, Organic" or "Camellia Sinensis
+  (Tea)". Pass its name in `assume_inert`, or call it "Black Tea" or "Tea
+  Extract".
 
 ## [0.4.0] - 2026-11-01
 

@@ -842,6 +842,46 @@ def test_a_qs_dose_is_given_only_for_a_base_the_name_identifies():
     assert named.base == "Sodium Hydroxide" and named.base_to_reach is not None
 
 
+@pytest.mark.parametrize("name", [
+    "TEA", "TEA 85%", "TEA (99%)", "TEA, 85%", "TEA - 85%", "85% TEA", "TEA USP", "TEA to pH 5.5",
+    "TEA in Water", "50% TEA in Water", "TEA (aq.)", "Aqueous TEA", "TEA Solution 50%", "TEA Stearate",
+    "TEA/Water", "TEA, Water", "TEA and Water", "Water (and) TEA", "Water/TEA", "Water (TEA)",
+    "Carbomer (2% in TEA)", "Carbomer (TEA neutralized)", "Salicylic Acid (30% in Water, TEA)",
+    "Salicylic Acid (30% in Water with TEA)", "Salicylic Acid (30% in Water plus TEA)",
+    "Salicylic Acid (30% in Water, 5% TEA)", "Malic Acid 30% in Water, TEA",
+    "TEA C14-17 Alkyl Sec Sulfonate", "MEA PPG-6 Laureth-7 Carboxylate",
+    "TEA85%", "TEA99", "AMP95", "MEA99%", "pH adjuster - TEA", "Neutralizer - TEA 99%",
+    "TEA, White Petrolatum", "Glycerin, TEA, White Wax", "TEA, Green Tea Extract",
+    "MEA 99%", "DEA, 85%", "Water (and) MIPA", "TIPA", "AMP 95", "AMP Ultra PC 2000",
+])
+def test_an_amine_given_by_its_abbreviation_is_a_base(name):
+    result = solve_ph([("Water", 85.0), ("Glycolic Acid", 5.0), (name, 5.0)])
+    assert result.reason == "unmodelled_base"
+    assert result.blocked_by == (name,)
+
+
+def test_an_amine_given_by_its_abbreviation_can_be_the_adjuster():
+    check = check_declared_ph([("Water", 94.0), ("Glycolic Acid", 5.0), ("TEA q.s.", 0.0)], 5.0)
+    assert check.verdict == "adjusted"
+
+
+@pytest.mark.parametrize("name", [
+    "Black Tea", "Green Tea 5%", "Peach Tea", "Green Tea, Brewed", "Mat\u00e9 Tea", "Tea, Black", "Tea (Brewed)",
+    "Tea, Green 5%", "Tea (White, Loose)",
+    "Tea (Camellia Sinensis)", "Camellia Sinensis (Tea) Extract 10%", "Tea Extract", "TEA EXTRACT 5%",
+    "Tea Leaves", "Tea Rose Oil", "Tea Tree Oil", "Lavender, Tea Tree Oil", "Tea Seed Oil, Refined", "Lemon & Tea Extract",
+    "Cocamide MEA", "Cocamide DEA 85%", "Lauramide MIPA",
+])
+def test_tea_the_plant_and_the_amides_are_not_amines(name):
+    assert solve_ph([("Water", 85.0), ("Glycolic Acid", 5.0), (name, 5.0)]).solved
+
+
+def test_a_brewed_tea_named_only_tea_can_be_vouched_for():
+    formula = [("Water", 85.0), ("Citric Acid", 0.3), ("Tea", 5.0)]
+    assert solve_ph(formula).reason == "unmodelled_base"
+    assert solve_ph(formula, assume_inert=["Tea"]).solved
+
+
 def test_vouching_for_a_solution_keeps_the_water_it_names():
     name = "Cocamidopropyl Betaine (30% in Water)"
     result = solve_ph([("Water", 60.0), ("Glycolic Acid", 5.0), (name, 30.0)], assume_inert=[name])

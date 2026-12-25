@@ -179,6 +179,22 @@ COSOLVENT_NAMES = frozenset({
 _ALCOHOLIC_CARRIER = re.compile(r"\bALCOHOL\b|ALCOHOLIC\b|\bETHANOLIC\b")
 _OIL_CARRIER = re.compile(r"\bOILS?\b|\bTRIGLYCERIDES?\b|\bCAPRYLIC\b|\bSQUALANE\b")
 
+# "TEA" is triethanolamine or the plant. It is the plant after another word
+# ("Green Tea") or before one of these.
+_TEA_THE_PLANT = (
+    r"[\s)]+(?:EXTRACTS?|LEAF|LEAVES|TREE|ROSE|SEEDS?|OIL|POWDER|FLOWERS?|INFUSION|ABSOLUTE|"
+    r"POLYPHENOLS?|CATECHINS?|BAGS?|FLAVOU?RS?)\b"
+    # "Tea, White", but not "TEA, White Petrolatum"
+    r"|\s*[,(]\s*(?:CAMELLIA\b|(?:BLACK|GREEN|WHITE|OOLONG|HERBAL|BREWED)(?=\s*(?:$|[),;(\d])))"
+)
+# An amine given by its abbreviation: first in the name, or after a number, a
+# mark or a joining word. After any other word it is something else ("Cocamide
+# MEA" is an amide).
+_AMINE_ABBREVIATION = (
+    r"(?:^|(?:\d|[^\w\s-])\s*|\s-\s+|\b(?:IN|WITH|AND|PLUS|BY|AQUEOUS|AQ)\s+)"
+    rf"(?:MEA|DEA|TIPA|MIPA|AMP|TEA(?!{_TEA_THE_PLANT}))(?![A-Z])"
+)
+
 # Names that mark an ingredient as a plausible base. Anything that is not a
 # free acid can carry base capacity: salts of weak acids (metal cations, and
 # the amine-salt prefixes TEA-, MEA-, DEA-, AMP- and their kin), acid salts
@@ -196,6 +212,7 @@ _PLAUSIBLE_BASE = re.compile(
     r"(DI|TRI|TETRA|PENTA|HEXA)(SODIUM|POTASSIUM))\b"
     r"|\b(NAOH|KOH|CAUSTIC|LYE|POTASH|TROMETAMOL)\b|\bTRIS\b(?![- ]BIPHENYL)"
     r"|(?<!CREAM )\bSODA\b(?! WATER)"
+    rf"|{_AMINE_ABBREVIATION}"
     r"|\b(TEA|MEA|DEA|TIPA|MIPA|AMP)-|\bDIMETHYL MEA\b|\bTROLAMINE\b|CHLORHEXIDINE"
     # basic anions and acid salts
     r"|BUFFER|HYDROXIDE|\bOXIDE\b|CARBONATE|PHOSPHATE|BORATE|BORAX|SILICATE|TARTRATE"
