@@ -2,7 +2,7 @@
 """
 Regenerate the predictions and tables in version 3 of the drug-excipient preprint.
 
-Preprint: doi.org/10.26434/chemrxiv.15002117
+Preprint: doi.org/10.26434/chemrxiv.15002117/v1 and /v2 (earlier versions)
 
     python examples/preprint/reproduce.py            # print the tables
     python examples/preprint/reproduce.py --write    # also save predictions.json
