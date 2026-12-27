@@ -166,7 +166,7 @@ _FUNCTIONAL_GROUP_SMARTS: dict[str, str] = {
     "catechol": "[OX2H][cX3][cX3][OX2H]",         # two adjacent aromatic -OH
     "carboxylic_acid": "[CX3](=O)[OX2H]",         # -COOH
     "aldehyde": "[CX3H1](=O)",                    # -CHO
-    "sulfonamide": "[NX3][SX4](=O)(=O)",           # -N-SO2- (hydrolysis-susceptible)
+    "sulfonamide": "[NX3][SX4](=O)(=O)",           # -N-SO2- (detected; no risk rule)
     # Electrophilic reactive groups
     "michael_acceptor": "[CX3]=[CX3][CX3]=[OX1]", # alpha-beta unsaturated carbonyl
     "epoxide": "[OX2r3]",                          # three-membered ring oxygen (oxirane)

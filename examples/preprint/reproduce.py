@@ -60,6 +60,18 @@ EXCIPIENT_CLASSES = {
     "metal": METAL_CONTAINING_EXCIPIENTS,
 }
 
+# The paper counts a rule the package no longer has: it cited no source, so it was
+# removed after version 3 was written. It is kept here so the tables come out as
+# published. The counts without it are printed too.
+PAPER_RULES = {
+    **FUNCTIONAL_GROUP_RISKS,
+    "sulfonamide": [{
+        "mechanism": "sulfonamide hydrolysis",
+        "excipient_class": "alkaline",
+        "confidence": 0.7,
+    }],
+}
+
 Z_BINS = ["no anionic surfactant", "Z < 0.5", "0.5 to 2.0", "Z > 2.0"]
 
 
@@ -72,7 +84,7 @@ def predict(drugs: list[dict]) -> list[dict]:
     predictions = []
     for drug in drugs:
         for group in detected_groups(drug["smiles"]):
-            for risk in FUNCTIONAL_GROUP_RISKS.get(group, []):
+            for risk in PAPER_RULES.get(group, []):
                 members = EXCIPIENT_CLASSES[risk["excipient_class"]]
                 predictions += [
                     {

@@ -225,16 +225,6 @@ FUNCTIONAL_GROUP_RISKS: dict[str, list[dict]] = {
             "confidence": 0.8,
         },
     ],
-    "sulfonamide": [
-        {
-            "mechanism": "sulfonamide hydrolysis",
-            "excipient_class": "alkaline",
-            "detail": "Sulfonamide bonds can hydrolyze in alkaline microenvironments, "
-                      "releasing the sulfonyl and amine fragments. Risk increases with "
-                      "moisture and elevated temperature",
-            "confidence": 0.7,
-        },
-    ],
     "michael_acceptor": [
         {
             "mechanism": "Michael addition",
