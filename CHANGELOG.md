@@ -82,6 +82,12 @@ counts the water that form carries.
   (Tea)". Pass its name in `assume_inert`, or call it "Black Tea" or "Tea
   Extract".
 
+### Removed
+
+- The rule that flagged any sulfonamide next to an alkaline excipient for
+  hydrolysis. It cited no source. Sulfonamide groups are still detected; no rule
+  uses them. The preprint script keeps its own copy, so its counts do not change.
+
 ## [0.4.0] - 2026-11-01
 
 The deterministic physics layer grows two tools that compute what a formula
