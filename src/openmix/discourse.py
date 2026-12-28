@@ -90,8 +90,8 @@ class DiscourseTopic:
         for claim in self.claims:
             level_name = claim.evidence_level.name.lower().replace("_", " ")
             lines.append(
-                f"      {claim.perspective}: {claim.detail} "
-                f"(evidence: {level_name}, confidence: {claim.confidence:.1f})"
+                f"      {claim.perspective}: {claim.detail or claim.evidence} "
+                f"(evidence: {level_name}, confidence: {claim.confidence:.2f})"
             )
         return "\n".join(lines)
 
@@ -186,7 +186,7 @@ class Discourse:
                     if is_mechanism:
                         console.print(Panel(
                             f"[bold bright_yellow]MECHANISM-BASED PREDICTION[/]\n\n"
-                            f"[white]{claim.detail}[/]\n\n"
+                            f"[white]{claim.detail or claim.evidence}[/]\n\n"
                             f"[dim]Subject: {topic.subject}[/]\n"
                             f"[dim]Evidence: {claim.evidence[:100]}[/]\n"
                             f"[dim]Confidence: {claim.confidence}[/]",
@@ -196,17 +196,17 @@ class Discourse:
                     elif claim.position == "violation":
                         console.print(
                             f"  [red][X][/] [bold]{topic.subject}[/]\n"
-                            f"      [red]{claim.detail[:100]}[/]"
+                            f"      [red]{(claim.detail or claim.evidence)[:100]}[/]"
                         )
                     elif claim.position == "concern":
                         console.print(
                             f"  [yellow][=][/] [bold]{topic.subject}[/]\n"
-                            f"      [dim]{claim.detail[:100]}[/]"
+                            f"      [dim]{(claim.detail or claim.evidence)[:100]}[/]"
                         )
                     elif claim.position == "safe":
                         console.print(
                             f"  [green][=][/] [bold]{topic.subject}[/]: safe\n"
-                            f"      [dim]{claim.detail[:80]}[/]"
+                            f"      [dim]{(claim.detail or claim.evidence)[:80]}[/]"
                         )
 
         if self.corrections:

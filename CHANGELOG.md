@@ -105,6 +105,9 @@ counts the water that form carries.
 
 ### Fixed
 
+- The plain-text discourse output showed a claim's confidence to one decimal
+  place, so 0.85 was printed as 0.8 and 0.75 as 0.8. It now shows two. A claim
+  with no detail was printed blank; it now shows what was observed and expected.
 - An ingredient with the word "water" in its name was counted as a botanical
   water before the base guard saw it, so the base in "Sodium Hydroxide in
   Water" or "Water (and) Sodium Lactate" went unseen and the computed pH was
