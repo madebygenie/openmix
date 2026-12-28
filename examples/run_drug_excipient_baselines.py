@@ -16,7 +16,9 @@ Two feature tiers:
      H-bond complementarity)
 
 Two evaluation protocols:
-  1. Random stratified split (standard)
+  1. Random stratified split of rows. Rows repeat in this file, so this
+     protocol tests on pairs seen in training and its scores are inflated
+     (see examples/preprint/audit_de_interact.py).
   2. Leave-drugs-out (can we predict compatibility for unseen drugs?)
 
 Dataset notes:
@@ -271,7 +273,7 @@ def run():
 
     # Dataset statistics
     print("Dataset statistics:")
-    print(f"  Total pairs:       {len(ds)}")
+    print(f"  Total rows:        {len(ds)}")
     print(f"  Compatible:        {ds.n_compatible} ({100*ds.n_compatible/len(ds):.1f}%)")
     print(f"  Incompatible:      {ds.n_incompatible} ({100*ds.n_incompatible/len(ds):.1f}%)")
     print(f"  Unique drugs:      {ds.unique_drugs}")

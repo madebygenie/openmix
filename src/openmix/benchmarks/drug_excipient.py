@@ -1,34 +1,71 @@
 """
 Drug-Excipient Compatibility Dataset — FormulaBench Task 3.
 
-4,248 drug-excipient pairs with binary compatibility labels and
-PubChem fingerprints (881 bits per compound). The task: predict
+4,248 rows, each a drug, an excipient, a compatibility label and
+PubChem fingerprints (881 bits per compound). The rows hold 3,514
+distinct drug-excipient pairs. The task the file was built for: predict
 whether a drug and excipient are compatible based on molecular
-structure. This is critical for pharmaceutical formulation design —
-incompatible drug-excipient combinations cause degradation, loss
-of potency, or adverse reactions.
+structure. Incompatible drug-excipient combinations cause degradation,
+loss of potency, or adverse reactions.
+
+Read "What this file can measure" before reporting a score on it.
 
 Source: Patel et al. 2023, International Journal of Pharmaceutics
         "DE-INTERACT: A machine-learning-based predictive tool for
         the drug-excipient interaction study during product development"
         DOI: 10.1016/j.ijpharm.2023.122839
         Data: https://github.com/nghiencuuthuoc/Drug-Excipient-Interaction-Prediction
-License: Research use (published with code on GitHub)
+        (DEL.csv, uploaded August 2021). The authors' repository,
+        https://github.com/Swayamprakashpatel/DE_Interact.github.io, holds
+        a later and larger file, which this loader does not read.
+License: neither repository states one. The file is not redistributed here.
 
 Dataset characteristics:
-- 4,248 instances (3,549 compatible + 699 incompatible)
-- 470 unique drugs (PubChem CIDs), 266 unique excipients (PubChem CIDs)
+- 4,248 rows (3,549 compatible + 699 incompatible)
+- 3,514 distinct pairs. Four carry both labels. Of the other 3,510,
+  149 are incompatible (4.2%)
+- 470 drug IDs and 266 excipient IDs (PubChem CIDs)
 - Features: 881 PubChem fingerprint bits per drug + 881 per excipient = 1,762 bits
-- No SMILES or compound names in the raw data — only PubChem CIDs
+- No SMILES or compound names in the raw data, only PubChem CIDs
   (names/SMILES can be resolved via PubChem API from the CIDs)
 
-Limitations:
-- Heavily imbalanced: 83.5% compatible vs 16.5% incompatible
-- No SMILES in raw CSV — only CIDs and pre-computed PubChem fingerprints
+What this file can measure:
+Every figure here is printed by examples/preprint/audit_de_interact.py.
+- Rows repeat. The article says the incompatible class was replicated four
+  times to balance the classes, and the file holds the data after that
+  step. Of the 149 incompatible pairs, 148 appear 4, 8 or 12 times, and
+  every copy is the same in all 1,762 bits. Of the 3,361 compatible pairs,
+  3,209 appear once. That is why 16.5% of rows are incompatible against
+  4.2% of pairs.
+- The copies were made before the split, so a random split of rows tests
+  on rows the model was trained on.
+  Under the split in the authors' notebook, 109 of the 112 incompatible
+  rows in the validation set have their identical pair in the training
+  set. `split_random` also splits rows, so it has the same fault.
+- The label mostly follows the drug or the excipient, not the pair. For
+  441 of the 470 drugs, every pair carries the same label. A lookup table
+  that sees only the drug's ID, and no structure, reaches an accuracy of
+  0.950 on that validation set.
+- One substance can sit under two IDs with different labels. Lactose is
+  entered under two IDs whose fingerprints are identical: under one it is
+  never incompatible (0 of 140 pairs), under the other it is incompatible
+  in 23 of 59, and seven drugs are labelled compatible with one and
+  incompatible with the other.
+- Some polymers are entered as their monomer (povidone as
+  N-vinyl-2-pyrrolidone).
+- A compatible label can mean only that a marketed product contains both
+  substances. The article took the excipients listed on the FDA label of a
+  reference listed drug as compatible with that drug.
+
+Accuracy on a random split of this file does not measure how well a model
+predicts compatibility. Keep one row per pair, hold out whole drugs or
+whole excipients, and compare against a model that is given one molecule.
+
+Other limitations:
+- No SMILES in raw CSV, only CIDs and pre-computed PubChem fingerprints
 - Drug/excipient names require PubChem CID resolution (network call)
 - Fingerprints are PubChem CACTVS substructure keys (881 bits), not
   interpretable chemical descriptors
-- Some duplicate drug-excipient CID pairs exist with same label
 """
 
 from __future__ import annotations
@@ -85,12 +122,13 @@ class DrugExcipientCompatibility:
     """
     Drug-excipient compatibility benchmark dataset.
 
-    4,248 drug-excipient pairs, 3,549 compatible (83.5%), 699 incompatible (16.5%).
-    470 unique drugs, 266 unique excipients.
+    4,248 rows: 3,549 compatible (83.5%), 699 incompatible (16.5%).
+    3,514 distinct drug-excipient pairs, 470 drug IDs, 266 excipient IDs.
     1,762 fingerprint features (881 per compound).
 
     This is a binary classification task on highly imbalanced data with
-    pre-computed molecular fingerprints as features.
+    pre-computed molecular fingerprints as features. Rows repeat, so a
+    random split tests on rows seen in training: see the module docstring.
 
     Source: Patel et al. 2023, Int. J. Pharmaceutics (DE-INTERACT)
 
@@ -98,9 +136,9 @@ class DrugExcipientCompatibility:
         from openmix.benchmarks import DrugExcipientCompatibility
 
         ds = DrugExcipientCompatibility()
-        print(f"{len(ds)} pairs, {ds.n_compatible} compatible")
+        print(f"{len(ds)} rows, {ds.n_compatible} compatible")
 
-        # Random split (stratified)
+        # Random split of rows (stratified). Copies of a pair land on both sides.
         train, val, test = ds.split_random()
 
         # Leave-drugs-out (generalization to unseen drugs)
@@ -210,7 +248,11 @@ class DrugExcipientCompatibility:
         list[DrugExcipientRecord],
     ]:
         """
-        Stratified random split preserving class balance.
+        Stratified random split of rows, preserving class balance.
+
+        Almost every incompatible pair is repeated in the file, so its copies
+        land in more than one of the three lists. A score on this split says
+        little about pairs the model has not seen (module docstring).
 
         Returns (train, val, test) lists of DrugExcipientRecord.
         """
@@ -305,7 +347,7 @@ class DrugExcipientCompatibility:
 
     def __str__(self) -> str:
         return (
-            f"DrugExcipientCompatibility: {len(self)} pairs "
+            f"DrugExcipientCompatibility: {len(self)} rows "
             f"({self.n_compatible} compatible, {self.n_incompatible} incompatible), "
             f"{self.unique_drugs} drugs, {self.unique_excipients} excipients"
         )

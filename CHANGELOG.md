@@ -34,6 +34,12 @@ counts the water that form carries.
   buffers the solver reads high, by up to 0.15 at 0.45 mol/kg and 0.18 at
   0.60, and without added salt by 0.13 at 0.4. KH2PO4 almost neutralised with
   sodium hydroxide reads up to 0.072 low. The README gives the figures.
+- `examples/preprint/audit_de_interact.py`: an audit of the two public
+  DE-INTERACT files as a benchmark for drug-excipient compatibility. It counts
+  repeated rows, reproduces the split in the authors' notebook, scores lookup
+  tables that see one ID and no structure, and compares a random forest given
+  both fingerprints with one given a single molecule's. It prints every figure
+  the loader's description gives. The files are not redistributed.
 
 ### Changed
 
@@ -81,6 +87,14 @@ counts the water that form carries.
   plant is refused, such as "Tea", "Tea, Organic" or "Camellia Sinensis
   (Tea)". Pass its name in `assume_inert`, or call it "Black Tea" or "Tea
   Extract".
+- The drug-excipient benchmark loader called the file's 4,248 rows pairs,
+  named a licence that neither source repository states, and said only that
+  some pairs are duplicated. The rows hold 3,514 distinct pairs. The source
+  article replicated the incompatible class four times and the file holds the
+  data after that step, so almost every incompatible pair appears 4 to 12
+  times and a random split of rows tests on rows seen in training. The
+  docstrings and `str()` now say so, with figures the audit script prints. The
+  splits themselves are unchanged.
 
 ### Removed
 
