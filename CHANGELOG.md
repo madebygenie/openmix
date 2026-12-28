@@ -82,6 +82,11 @@ counts the water that form carries.
   rule, shampoo stability by charge ratio (overall, and within the formulations
   whose only cationic ingredient is polyquaternium-6), and the discourse output
   for an amlodipine tablet. `reproduce.py` prints what it printed before.
+- `examples/preprint/figures_audit.py`: draws the six figures of the audit of
+  the public DE-INTERACT data from the saved output of `audit_de_interact.py`,
+  `label_sources.py` and `audit_hang_2024.py`, and prints the numbers behind
+  them. Every number drawn is read from that output; a line the script expects
+  and does not find stops it. Needs matplotlib and nothing from the package.
 
 ### Changed
 
