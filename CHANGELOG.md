@@ -49,6 +49,19 @@ counts the water that form carries.
   `examples/run_drug_excipient_clean_eval.py` prints a random forest on the
   DE-INTERACT fingerprints beside the two tables: with whole drugs held out,
   the forest reaches an AUROC of 0.777 and the excipient-ID table 0.848.
+- `examples/preprint/label_sources.py`: a check of where the labels in the
+  DE-INTERACT file come from. The article says its compatible pairs are the
+  excipients on the FDA label of a reference listed drug. The script counts
+  how many excipients each drug is paired with, then compares each drug's
+  compatible excipients with the ingredient lists of FDA labels of that drug
+  and of every other drug, from a snapshot of public data that
+  `label_sources_fetch.py` builds. The rule for reading it was fixed before
+  the run, and by that rule the claim that a compatible label mostly means a
+  label listing is not supported: 30% of drugs match their own label better
+  than 95% of other drugs' labels, where the rule asked for more than half.
+  An excipient in a compatible pair is on a label of the same drug 41% of the
+  time and on another drug's labels 23%; for incompatible pairs the two
+  figures are 25% and 24%.
 
 ### Changed
 
