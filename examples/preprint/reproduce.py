@@ -6,6 +6,7 @@ Preprint: doi.org/10.26434/chemrxiv.15002117/v1 and /v2 (earlier versions)
 
     python examples/preprint/reproduce.py            # print the tables
     python examples/preprint/reproduce.py --write    # also save predictions.json
+    python examples/preprint/figures.py OUT_DIR      # redraw the figures
 
 Needs the rdkit and bench extras. drugs.json holds the structures, taken from
 PubChem: the 100 study drugs as returned for the original run in April 2026, and
@@ -137,10 +138,8 @@ def z_bin(cationic: float, anionic: float) -> str:
     return Z_BINS[2] if z <= Z_DANGER_HIGH else Z_BINS[3]
 
 
-def report_charge_ratio() -> None:
-    """Stability by charge ratio, then the same split within each cationic polymer."""
-    from scipy.stats import fisher_exact
-
+def charge_ratio_counts() -> tuple[dict, dict]:
+    """[stable, total] by charge-ratio bin: overall, and within each set of cationic ingredients."""
     from openmix.benchmarks import ShampooStability
     from openmix.benchmarks.shampoo import TRADE_TO_INCI
 
@@ -163,7 +162,14 @@ def report_charge_ratio() -> None:
         for counts in (overall[name], by_cationics[" + ".join(sorted(sources))][name]):
             counts[0] += record.stable
             counts[1] += 1
+    return dict(overall), {sources: dict(bins) for sources, bins in by_cationics.items()}
 
+
+def report_charge_ratio() -> None:
+    """Stability by charge ratio, then the same split within each cationic polymer."""
+    from scipy.stats import fisher_exact
+
+    overall, by_cationics = charge_ratio_counts()
     print("\ncharge ratio | stable | total")
     for name in Z_BINS:
         print(f"{name} | {overall[name][0]} | {overall[name][1]}")

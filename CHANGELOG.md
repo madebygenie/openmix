@@ -75,6 +75,13 @@ counts the water that form carries.
   excipient alone (0.883); with excipients held out, 0.924 against 0.968 for
   the drug alone. By the second rule that forest does not show that it uses
   the pair. The authors' own model was not rerun.
+- `examples/preprint/figures.py`: redraws the six figures in version 3 of the
+  drug-excipient preprint from the package and the files beside it, and prints
+  the numbers behind them: the functional groups detected in the 100 study
+  drugs, the 82 predictions by rule with the published support read for each
+  rule, shampoo stability by charge ratio (overall, and within the formulations
+  whose only cationic ingredient is polyquaternium-6), and the discourse output
+  for an amlodipine tablet. `reproduce.py` prints what it printed before.
 
 ### Changed
 
