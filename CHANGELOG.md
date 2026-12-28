@@ -62,6 +62,19 @@ counts the water that form carries.
   An excipient in a compatible pair is on a label of the same drug 41% of the
   time and on another drug's labels 23%; for incompatible pairs the two
   figures are 25% and 24%.
+- `examples/preprint/audit_hang_2024.py`: the checks of the DE-INTERACT audit
+  run on the data that Hang et al. (Int. J. Pharm. 2024) released with their
+  code. The file is read from the authors' repository and is not copied here.
+  The plan and two rules for reading it were fixed before any label was
+  counted. 99% of the compatible pairs are in the DE-INTERACT file with the
+  same label, and 191 of the 344 incompatible pairs are not in it. Under the
+  authors' random 60/20/20 split a lookup table of drug IDs reaches 0.941
+  accuracy where the published model reaches 0.97, so by the first rule the
+  table does not reproduce the published score. With drugs held out, a random
+  forest given both molecules (AUROC 0.821) scores below one given the
+  excipient alone (0.883); with excipients held out, 0.924 against 0.968 for
+  the drug alone. By the second rule that forest does not show that it uses
+  the pair. The authors' own model was not rerun.
 
 ### Changed
 
