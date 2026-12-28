@@ -60,6 +60,10 @@ Every figure here is printed by examples/preprint/audit_de_interact.py.
 Accuracy on a random split of this file does not measure how well a model
 predicts compatibility. Keep one row per pair, hold out whole drugs or
 whole excipients, and compare against a model that is given one molecule.
+`distinct_pairs` and `folds` on the class below do the first two.
+`shortcut_table` gives a comparison that costs nothing to run: two lookup
+tables, each keyed on one ID, that hold no structure
+(openmix.benchmarks.pair_shortcuts).
 
 Other limitations:
 - No SMILES in raw CSV, only CIDs and pre-computed PubChem fingerprints
@@ -73,12 +77,18 @@ from __future__ import annotations
 import csv
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Iterator, Optional, Sequence
 
 import numpy as np
 
+from openmix.benchmarks import pair_shortcuts
+from openmix.benchmarks.pair_shortcuts import ShortcutRow
+
 
 DATA_DIR = Path(__file__).parent.parent.parent.parent / "data"
+
+# How `folds` names what is held out, and the name pair_shortcuts uses for it.
+_HOLD_OUT = {"drug": "left", "excipient": "right", "pairs": "pairs"}
 
 # Number of PubChem fingerprint bits per compound
 FP_BITS = 881
@@ -138,14 +148,19 @@ class DrugExcipientCompatibility:
         ds = DrugExcipientCompatibility()
         print(f"{len(ds)} rows, {ds.n_compatible} compatible")
 
+        # One record per pair, five folds, whole drugs held out
+        for train, test in ds.folds(hold_out="drug"):
+            X_train, y_train = ds.to_arrays(train)
+
+        # What two lookup tables with no chemistry score on the same folds
+        for row in ds.shortcut_table():
+            print(row)
+
         # Random split of rows (stratified). Copies of a pair land on both sides.
         train, val, test = ds.split_random()
 
-        # Leave-drugs-out (generalization to unseen drugs)
+        # Leave-drugs-out, all rows of the held-out drugs
         train, test = ds.split_leave_drugs_out()
-
-        # As numpy arrays for ML
-        X_train, y_train = ds.to_arrays(train)
     """
 
     def __init__(self, data_path: str | Path | None = None):
@@ -311,6 +326,74 @@ class DrugExcipientCompatibility:
         test = [r for r in self._records if r.drug_cid in held_out]
 
         return train, test
+
+    def distinct_pairs(self) -> list[DrugExcipientRecord]:
+        """
+        One record per drug-excipient pair, in file order.
+
+        The file repeats rows (module docstring). This keeps the first row of
+        each pair and leaves out the pairs that carry both labels.
+        """
+        keep, _ = pair_shortcuts.distinct_pairs(
+            [r.drug_cid for r in self._records],
+            [r.excipient_cid for r in self._records],
+            [not r.compatible for r in self._records],
+        )
+        return [self._records[i] for i in keep]
+
+    def folds(
+        self,
+        records: list[DrugExcipientRecord] | None = None,
+        hold_out: str = "drug",
+        n_folds: int = 5,
+        seed: int = 0,
+    ) -> Iterator[tuple[list[DrugExcipientRecord], list[DrugExcipientRecord]]]:
+        """
+        Yield (train, test) lists of records, once per fold.
+
+        hold_out="drug" puts every record of a drug in one fold, so each test
+        fold holds drugs the training folds have not seen. "excipient" does
+        the same for excipients. "pairs" splits records at random, stratified
+        by label. Uses one record per pair (`distinct_pairs`) unless records
+        are given.
+        """
+        if hold_out not in _HOLD_OUT:
+            raise ValueError(f"hold_out must be one of {tuple(_HOLD_OUT)}, got {hold_out!r}")
+        recs = self.distinct_pairs() if records is None else records
+        for train, test in pair_shortcuts.folds(
+            [r.drug_cid for r in recs],
+            [r.excipient_cid for r in recs],
+            [not r.compatible for r in recs],
+            _HOLD_OUT[hold_out],
+            n_folds,
+            seed,
+        ):
+            yield [recs[i] for i in train], [recs[i] for i in test]
+
+    def shortcut_table(
+        self,
+        records: list[DrugExcipientRecord] | None = None,
+        n_folds: int = 5,
+        seeds: Sequence[int] = range(5),
+    ) -> list[ShortcutRow]:
+        """
+        AUROC of two lookup tables that hold no chemistry, on the folds of `folds`.
+
+        One table is keyed on the drug's ID and one on the excipient's ID.
+        Each records, for every ID it meets in training, the share of that
+        ID's records labelled incompatible. A model's AUROC on the same folds
+        shows that it has learned something about pairs only where it is
+        above both tables. Uses one record per pair unless records are given.
+        """
+        recs = self.distinct_pairs() if records is None else records
+        return pair_shortcuts.shortcut_table(
+            [r.drug_cid for r in recs],
+            [r.excipient_cid for r in recs],
+            [not r.compatible for r in recs],
+            n_folds=n_folds,
+            seeds=seeds,
+            names=("drug", "excipient"),
+        )
 
     def to_arrays(
         self,

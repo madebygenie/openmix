@@ -40,6 +40,15 @@ counts the water that form carries.
   tables that see one ID and no structure, and compares a random forest given
   both fingerprints with one given a single molecule's. It prints every figure
   the loader's description gives. The files are not redistributed.
+- `openmix.benchmarks.pair_shortcuts`: checks for a benchmark whose examples
+  are pairs with a binary label. `distinct_pairs` keeps one example per pair,
+  `folds` holds out whole IDs on either side, and `shortcut_table` scores two
+  lookup tables, each keyed on one ID, that hold no structure. A model has
+  shown that it uses the pair only where it beats both tables on IDs it has
+  not seen. `DrugExcipientCompatibility` has the same three as methods.
+  `examples/run_drug_excipient_clean_eval.py` prints a random forest on the
+  DE-INTERACT fingerprints beside the two tables: with whole drugs held out,
+  the forest reaches an AUROC of 0.777 and the excipient-ID table 0.848.
 
 ### Changed
 

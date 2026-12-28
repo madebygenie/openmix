@@ -722,6 +722,7 @@ A benchmark for formulation property prediction, complementary to [CheMixHub](ht
 | **Pharma Solubility** | Drug delivery | 251 | Regression (mg/mL) | MAE | XGBoost: 2.30 |
 
 - **Leave-ingredients-out evaluation**: domain features improve generalization to unseen ingredients
+- **Shortcut checks for pair benchmarks**: `openmix.benchmarks.pair_shortcuts` scores two lookup tables that hold no chemistry, on held-out drugs and on held-out excipients. A model has learned something about pairs only where it beats both (`examples/run_drug_excipient_clean_eval.py`)
 - **4 planned tasks**: stability classification, compatibility scoring, shelf life regression, failure mode prediction
 - Data sources: [Chitre et al. 2024 (Nature Sci Data)](https://doi.org/10.1038/s41597-024-03573-w), [CheMixHub (Rajaonson et al. 2025)](https://arxiv.org/abs/2506.12231)
 
