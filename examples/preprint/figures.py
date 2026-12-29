@@ -13,9 +13,9 @@ shampoo dataset described in src/openmix/benchmarks/shampoo.py.
 Figures 1 and 2 are diagrams. The only numbers in them are the counts of
 patterns, excipient classes and rules, which are read from the package.
 
-Figure 4 colours each rule by the published support read for version 3. That
-reading is the author's and is written out in SUPPORT below; it is not computed.
-The status belongs to the rule. It does not say that a prediction is right.
+Figure 4 draws one square for each prediction, coloured by the published study
+found for its drug-excipient pair. The levels are read from pair_support.csv
+and are described in pair_support.py; they are a reading, not a computation.
 
 Figure 6 is the output of the discourse engine for one tablet formulation,
 printed here and drawn as text.
@@ -34,19 +34,20 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle  # noqa: E402
 
 from openmix import Formula  # noqa: E402
 from openmix.discourse import evaluate_discourse  # noqa: E402
 from openmix.knowledge.loader import load_knowledge  # noqa: E402
 
+from pair_support import LEVELS  # noqa: E402
+from pair_support import load as load_pair_support  # noqa: E402
 from reproduce import (  # noqa: E402
     EXCIPIENT_CLASSES,
     PAPER_RULES,
     Z_BINS,
     charge_ratio_counts,
     detected_groups,
-    predict,
 )
 
 HERE = Path(__file__).resolve().parent
@@ -54,6 +55,13 @@ HERE = Path(__file__).resolve().parent
 TEXT, TEXT_2, GRID, EDGE = "#191919", "#666666", "#e6e6e6", "#8c8c8c"
 BLUE, ORANGE, AQUA, GREY = "#257de0", "#f47230", "#00b894", "#a6a6a6"
 TINT_BLUE, TINT_GREY = "#eaf2fd", "#f4f4f4"
+LEVEL_COLOUR = {
+    "reaction_reported": BLUE,
+    "interaction_reported": AQUA,
+    "findings_differ": TEXT_2,
+    "no_chemical_interaction": ORANGE,
+    "none_found": GRID,
+}
 
 GROUP_LABEL = {
     "primary_amine": "Primary amine",
@@ -83,27 +91,6 @@ RULE_LABEL = {
     "catechol": "Metal chelation",
     "michael_acceptor": "Michael addition",
     "epoxide": "Epoxide ring opening",
-}
-
-# The published support read for each rule in version 3 of the preprint.
-STATUS = [
-    ("pair", "A study reports the predicted product for one predicted pair", BLUE),
-    ("class", "The source covers the excipient class only", AQUA),
-    ("none", "No source matched to the rule", GREY),
-    ("against", "Published evidence against the rule", ORANGE),
-]
-SUPPORT = {
-    "primary_amine": "pair",
-    "aromatic_amine": "pair",
-    "secondary_amine": "pair",
-    "phenol": "class",
-    "thiol": "class",
-    "ester": "none",
-    "carbamate": "none",
-    "catechol": "none",
-    "michael_acceptor": "none",
-    "epoxide": "none",
-    "sulfonamide": "against",
 }
 
 TABLET = [
@@ -274,42 +261,51 @@ def figure_3(out: Path, drugs: list[dict]) -> None:
     save(fig, out, "fig3.png")
 
 
-def figure_4(out: Path, predictions: list[dict]) -> None:
-    """Predictions by rule, coloured by the published support read for the rule."""
-    counts = Counter(p["functional_group"] for p in predictions)
-    print(f"\nFigure 4: {sum(counts.values())} predictions")
-    fig, ax = plt.subplots(figsize=(6.6, 4.3))
-    fig.subplots_adjust(left=0.36, right=0.97, top=0.985, bottom=0.115)
-    y = 0.0
-    ticks, names = [], []
-    for key, text, colour in STATUS:
-        rules = sorted((g for g in counts if SUPPORT[g] == key), key=lambda g: -counts[g])
-        total = sum(counts[g] for g in rules)
-        print(f"  {text}: {total} predictions")
-        across = ax.get_yaxis_transform()
-        ax.plot(-0.565, y, "s", ms=6.5, color=colour, clip_on=False, zorder=3, transform=across)
+def figure_4(out: Path) -> None:
+    """One square per prediction, by rule, coloured by the published study of the pair."""
+    predictions, support = load_pair_support()
+    order = [key for key, _ in LEVELS]
+    levels = {g: [] for g in RULE_LABEL}
+    for p in predictions:
+        levels[p["functional_group"]].append(support[(p["drug"], p["excipient"])]["level"])
+    rules = [g for g in RULE_LABEL if levels[g]]
+    totals = Counter(level for g in rules for level in levels[g])
+    print(f"\nFigure 4: {len(predictions)} predictions on {len(support)} pairs")
+    for key, label in LEVELS:
+        print(f"  {label}: {totals[key]}")
+
+    # Size the figure so that one prediction is one square.
+    span = max(len(levels[g]) for g in rules) + 6.2
+    width, left, right, legend, pad = 6.6, 0.335, 0.985, 0.74, 0.05
+    plot = width * (right - left) * len(rules) / span
+    height = plot + legend + pad
+    fig, ax = plt.subplots(figsize=(width, height))
+    fig.subplots_adjust(left=left, right=right, top=(pad + plot) / height, bottom=pad / height)
+    for row, g in enumerate(rules):
+        counts = Counter(levels[g])
+        print(f"    {RULE_LABEL[g]}: " + ", ".join(f"{counts[key]} {key}" for key in order if counts[key]))
+        for i, level in enumerate(sorted(levels[g], key=order.index)):
+            ax.add_patch(Rectangle((i + 0.09, row - 0.41), 0.82, 0.82, color=LEVEL_COLOUR[level], lw=0))
+        studied = len(levels[g]) - counts["none_found"]
         ax.text(
-            -0.54, y, f"{text} ({total} predictions)", va="center", ha="left", fontsize=9,
-            fontweight="bold", clip_on=False, transform=across,
+            len(levels[g]) + 0.35, row, f"{studied} of {len(levels[g])} studied", va="center", ha="left",
+            fontsize=8.5, color=TEXT_2,
         )
-        y -= 1.0
-        for g in rules:
-            print(f"    {RULE_LABEL[g]}: {counts[g]}")
-            ax.barh(y, counts[g], height=0.62, color=colour, zorder=2)
-            ax.text(counts[g] + 0.3, y, str(counts[g]), va="center", ha="left", fontsize=9)
-            ticks.append(y)
-            names.append(RULE_LABEL[g])
-            y -= 1.0
-        y -= 0.45
-    ax.set_yticks(ticks, names)
-    ax.set_ylim(y + 0.9, 0.7)
-    ax.set_xlim(0, max(counts.values()) + 2.5)
-    ax.set_xlabel(f"Predictions, of {sum(counts.values())}")
-    ax.xaxis.grid(True, color=GRID, lw=0.8, zorder=0)
-    ax.set_axisbelow(True)
+    ax.set_yticks(range(len(rules)), [RULE_LABEL[g] for g in rules])
+    ax.set_ylim(len(rules) - 0.5, -0.5)
+    ax.set_xlim(0, span)
+    ax.set_xticks([])
     ax.tick_params(length=0)
-    for side in ("top", "right", "left"):
+    for side in ("top", "right", "left", "bottom"):
         ax.spines[side].set_visible(False)
+    handles = [
+        Rectangle((0, 0), 1, 1, color=LEVEL_COLOUR[key], lw=0, label=f"{label[0].upper()}{label[1:]} ({totals[key]})")
+        for key, label in LEVELS
+    ]
+    fig.legend(
+        handles=handles, loc="upper left", bbox_to_anchor=(0.012, 0.995), ncols=2, frameon=False, fontsize=8.5,
+        handlelength=1.0, handleheight=1.0, columnspacing=1.6, labelspacing=0.45, borderaxespad=0,
+    )
     save(fig, out, "fig4.png")
 
 
@@ -399,7 +395,7 @@ def main() -> None:
     figure_1(out)
     figure_2(out)
     figure_3(out, drugs)
-    figure_4(out, predict(drugs))
+    figure_4(out)
     figure_5(out)
     figure_6(out)
 

@@ -1,0 +1,80 @@
+drug,excipient,level,sources,read,basis
+Acyclovir,Lactose Monohydrate,reaction_reported,PMID 19631740,abstract,"DSC indicated incompatibility of acyclovir with lactose, and a product with the mass of the acyclovir-lactose Maillard product was found in a heated aqueous mixture."
+Capecitabine,Calcium Carbonate,none_found,,,
+Capecitabine,Magnesium Stearate,none_found,,,
+Carvedilol,Lactose Monohydrate,no_chemical_interaction,PMID 40284528,abstract,Crushed carvedilol tablets diluted with lactose hydrate showed no related substance above 0.01% after 120 days at 25 C and 60% relative humidity.
+Celecoxib,Calcium Carbonate,none_found,,,
+Celecoxib,Magnesium Stearate,interaction_reported,PMID 21648198,abstract,An interaction between celecoxib and magnesium stearate was found by FT-IR in aqueous dispersion.
+Chlorthalidone,Calcium Carbonate,none_found,,,
+Chlorthalidone,Magnesium Stearate,none_found,,,
+Dapsone,Lactose Monohydrate,none_found,,,
+Dexamphetamine,Lactose Monohydrate,interaction_reported,PMID 5842351; PMID 4652648,title,"Two papers, from 1965 and 1972, are titled as studies of the reactivity or interaction of amphetamine or dextroamphetamine with lactose. PubMed holds no abstract for them."
+Diltiazem,Calcium Carbonate,none_found,,,
+Diltiazem,Magnesium Stearate,none_found,,,
+Ezetimibe,Crospovidone,none_found,,,
+Ezetimibe,Polysorbate 80,none_found,,,
+Ezetimibe,Povidone,no_chemical_interaction,DOI 10.53730/ijhs.v6ns3.6340,abstract,"Ezetimibe was compatible with the excipients tested, povidone among them, in binary mixtures held at 50 C for four weeks."
+Finasteride,Lactose Monohydrate,none_found,,,
+Furosemide,Calcium Carbonate,none_found,,,
+Furosemide,Magnesium Stearate,findings_differ,DOI 10.1515/chem-2018-0014; DOI 10.2298/hemind190910002v,abstract,"Interactions with magnesium stearate were reported in a study of three diuretics, furosemide among them (the abstract does not say for which drugs); a DSC study of furosemide with magnesium stearate reported none."
+Gliclazide,Calcium Carbonate,none_found,,,
+Gliclazide,Magnesium Stearate,interaction_reported,DOI 10.5806/ast.2021.34.2.46,abstract,Gliclazide was incompatible with magnesium stearate by DSC and HPLC.
+Glimepiride,Calcium Carbonate,none_found,,,
+Glimepiride,Lactose Monohydrate,no_chemical_interaction,DOI 10.1007/s10973-005-7131-8,abstract,Thermal analysis showed a physical interaction of glimepiride with lactose; infrared spectra showed no chemical change.
+Glimepiride,Magnesium Stearate,no_chemical_interaction,DOI 10.1007/s10973-005-7131-8,abstract,Thermal analysis showed a physical interaction of glimepiride with magnesium stearate; infrared spectra showed no chemical change.
+Glyburide,Calcium Carbonate,none_found,,,
+Glyburide,Magnesium Stearate,none_found,,,
+Isotretinoin,Lactose Monohydrate,none_found,,,
+Lamotrigine,Lactose Monohydrate,none_found,,,
+Linezolid,Calcium Carbonate,none_found,,,
+Linezolid,Magnesium Stearate,none_found,,,
+Liraglutide,Crospovidone,none_found,,,
+Liraglutide,Lactose Monohydrate,none_found,,,
+Liraglutide,Polysorbate 80,none_found,,,
+Liraglutide,Povidone,none_found,,,
+Lisdexamfetamine,Lactose Monohydrate,none_found,,,
+Meloxicam,Calcium Carbonate,none_found,,,
+Meloxicam,Lactose Monohydrate,none_found,,,
+Meloxicam,Magnesium Stearate,interaction_reported,PMID 29174987,abstract,"Meloxicam was incompatible with magnesium stearate by DSC, confirmed by stress studies and chromatography."
+Memantine,Lactose Monohydrate,reaction_reported,PMID 21852059,abstract,A memantine-lactose adduct was measured as an impurity in memantine tablets.
+Methylphenidate,Calcium Carbonate,none_found,,,
+Methylphenidate,Lactose Monohydrate,none_found,,,
+Methylphenidate,Magnesium Stearate,none_found,,,
+Metoclopramide,Lactose Monohydrate,reaction_reported,PMID 16126356; PMID 16200560,abstract,"The solid-state Maillard reaction between metoclopramide hydrochloride and lactose was followed kinetically in freeze-dried mixtures, powder mixtures and tablets."
+Misoprostol,Calcium Carbonate,none_found,,,
+Misoprostol,Magnesium Stearate,none_found,,,
+Mycophenolate,Crospovidone,none_found,,,
+Mycophenolate,Polysorbate 80,none_found,,,
+Mycophenolate,Povidone,none_found,,,
+Nebivolol,Lactose Monohydrate,reaction_reported,PMID 23668372,abstract,A nebivolol-lactose Maillard adduct formed in heated aqueous mixtures and in a dry mixture held at 40 C and 75% relative humidity.
+Oseltamivir,Calcium Carbonate,none_found,,,
+Oseltamivir,Lactose Monohydrate,none_found,,,
+Oseltamivir,Magnesium Stearate,none_found,,,
+Propranolol,Lactose Monohydrate,findings_differ,DOI 10.1023/A:1013901332759; PMID 40284528,abstract,A DSC-photovisual test showed an interaction similar to the Maillard reaction while DSC alone showed none; crushed tablets diluted with lactose hydrate showed no related substance above 0.01% after 120 days at 25 C.
+Rivaroxaban,Calcium Carbonate,none_found,,,
+Rivaroxaban,Magnesium Stearate,no_chemical_interaction,DOI 10.1007/s10973-017-6412-3,abstract,DSC and X-ray powder diffraction showed rivaroxaban to be compatible with magnesium stearate.
+Rivastigmine,Calcium Carbonate,none_found,,,
+Rivastigmine,Magnesium Stearate,none_found,,,
+Saxagliptin,Lactose Monohydrate,none_found,,,
+Semaglutide,Crospovidone,none_found,,,
+Semaglutide,Lactose Monohydrate,none_found,,,
+Semaglutide,Polysorbate 80,none_found,,,
+Semaglutide,Povidone,none_found,,,
+Sofosbuvir,Calcium Carbonate,none_found,,,
+Sofosbuvir,Magnesium Stearate,none_found,,,
+Spironolactone,Lactose Monohydrate,none_found,,,
+Sulfasalazine,Calcium Carbonate,none_found,,,
+Sulfasalazine,Crospovidone,none_found,,,
+Sulfasalazine,Magnesium Stearate,none_found,,,
+Sulfasalazine,Polysorbate 80,none_found,,,
+Sulfasalazine,Povidone,none_found,,,
+Sumatriptan,Calcium Carbonate,none_found,,,
+Sumatriptan,Magnesium Stearate,none_found,,,
+Tamsulosin,Calcium Carbonate,none_found,,,
+Tamsulosin,Lactose Monohydrate,interaction_reported,DOI 10.52794/hujpharm.1092728,abstract,Thermogravimetry and DSC showed lactose to be incompatible with tamsulosin hydrochloride.
+Tamsulosin,Magnesium Stearate,none_found,,,
+Tenofovir,Lactose Monohydrate,findings_differ,PMID 35134603; PMID 30654205,abstract,"Maillard products with lactose were isolated in a study of five antivirals, a tenofovir prodrug among them (the abstract does not say for which drugs); a second study tested tenofovir disoproxil fumarate with lactose monohydrate and reported a reaction with lactose only for abacavir."
+Teriparatide,Lactose Monohydrate,none_found,,,
+Topiramate,Calcium Carbonate,none_found,,,
+Topiramate,Magnesium Stearate,none_found,,,
+Trimethoprim,Lactose Monohydrate,none_found,,,
