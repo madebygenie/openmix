@@ -13,8 +13,9 @@ PubChem: the 100 study drugs as returned for the original run in April 2026, and
 the 16 detection cases as returned in December 2026. The charge table needs the
 shampoo dataset described in src/openmix/benchmarks/shampoo.py.
 
-Versions 1 and 2 reported 92 predictions, from an unsaved version of the code
-with a broader ester pattern. This script does not regenerate that count.
+Versions 1 and 2 reported 92 predictions, from a run made before the ester
+pattern was restricted to acyclic esters (16 fewer predictions) and before the
+Michael acceptor rule was added (6 more). This script gives the current 82.
 
 The output is predictions. No entry has been checked against an experiment, and
 the file says so for each one.
